@@ -21,7 +21,13 @@
     "bulwark",
     "meditate",
     "ember-ward",
-    "second-breath"
+    "second-breath",
+    "venom-strike",
+    "toxic-mist",
+    "thorn-guard",
+    "harden",
+    "whirling-cuts",
+    "deep-focus"
   ],
   "cards": [
     {
@@ -140,6 +146,60 @@
       "description": "Gain 1 energy. Draw 1 card.",
       "upgrade": { "energy": 1, "draw": 1 },
       "message": "You find a second breath. +{energy} energy, draw 1 card."
+    },
+    {
+      "id": "venom-strike",
+      "name": "Venom Strike",
+      "cost": 1,
+      "icon": "☠",
+      "description": "Deal 4 damage. Apply 3 poison.",
+      "upgrade": { "damage": 2, "poison": 1 },
+      "message": "Venom Strike bites for {damage} damage and seeps {poison} poison."
+    },
+    {
+      "id": "toxic-mist",
+      "name": "Toxic Mist",
+      "cost": 0,
+      "icon": "☣",
+      "description": "Apply 2 poison.",
+      "upgrade": { "poison": 1 },
+      "message": "A toxic mist clings to the foe, carrying {poison} poison."
+    },
+    {
+      "id": "thorn-guard",
+      "name": "Thorn Guard",
+      "cost": 1,
+      "icon": "❈",
+      "description": "Gain 4 block. Apply 2 poison.",
+      "upgrade": { "block": 2, "poison": 1 },
+      "message": "You guard with thorns. +{block} block, {poison} poison seeps in."
+    },
+    {
+      "id": "harden",
+      "name": "Harden",
+      "cost": 1,
+      "icon": "▣",
+      "description": "Gain 2 strength.",
+      "upgrade": { "strength": 1 },
+      "message": "Your resolve hardens into iron. +{strength} strength."
+    },
+    {
+      "id": "whirling-cuts",
+      "name": "Whirling Cuts",
+      "cost": 2,
+      "icon": "⁂",
+      "description": "Deal 5 damage 2 times.",
+      "upgrade": { "multiHit": 2 },
+      "message": "Whirling Cuts lashes out for {damage} total damage."
+    },
+    {
+      "id": "deep-focus",
+      "name": "Deep Focus",
+      "cost": 1,
+      "icon": "✺",
+      "description": "Draw 3 cards.",
+      "upgrade": { "draw": 1 },
+      "message": "You reach deep into the dark and draw {draw} cards."
     }
   ]
 }
