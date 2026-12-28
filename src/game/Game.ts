@@ -1,5 +1,5 @@
 import { createRewardPool, createStarterDeck, type Card } from "../model/Card.js";
-import { createEncounters, type Enemy } from "../model/Enemy.js";
+import { createEncounters, type Difficulty, type Enemy } from "../model/Enemy.js";
 import { createRelicPool, type Relic, type RelicProcContext, type RelicTrigger } from "../model/Relic.js";
 
 export type GamePhase = "player" | "enemy" | "reward" | "encounter" | "won" | "lost";
@@ -20,6 +20,7 @@ export interface RunStats {
 }
 
 export class Game {
+  private readonly runDifficulty: Difficulty;
   private playerHealth = 60;
   private maxPlayerHealth = 60;
   private playerBlock = 0;
@@ -41,8 +42,13 @@ export class Game {
   private ownedRelics: Relic[] = [];
   private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
 
-  public constructor() {
+  public constructor(difficulty: Difficulty = "normal") {
+    this.runDifficulty = difficulty;
     this.startNewRun();
+  }
+
+  public get difficulty(): Difficulty {
+    return this.runDifficulty;
   }
 
   public get health(): number {
@@ -161,7 +167,7 @@ export class Game {
     this.energy = this.maxEnergy;
     this.turnNumber = 1;
     this.currentEncounter = 0;
-    this.encounters = createEncounters();
+    this.encounters = createEncounters(this.runDifficulty);
     this.drawStack = this.shuffle(createStarterDeck());
     this.discardStack = [];
     this.handCards = [];
@@ -546,7 +552,8 @@ export class Game {
   }
 
   private createReward(): Reward {
-    const cards = this.shuffle(createRewardPool()).slice(0, 3);
+    const cardCount = this.runDifficulty === "hard" ? 2 : 3;
+    const cards = this.shuffle(createRewardPool()).slice(0, cardCount);
     const relics = this.shuffle(createRelicPool())
       .filter(relic => this.ownedRelics.every(owned => owned.id !== relic.id))
       .slice(0, 3);
