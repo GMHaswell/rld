@@ -84,12 +84,17 @@ export class GameView {
   private openPile: PileName | null = null;
   private removingCard = false;
   private upgradingCard = false;
+  private drawnCards = new Set<Card>();
 
   public constructor(private readonly game: Game) {
     this.elements.endTurnButton.addEventListener("click", () => {
+      const handBefore = [...this.game.hand];
       const healthBefore = this.game.health;
+      const enemyMove = this.game.enemy.nextMove.kind;
       if (this.game.endTurn()) {
-        this.playHitFeedback(0, healthBefore - this.game.health);
+        this.markDrawnCards(handBefore);
+        this.playEnemyMoveFeedback(enemyMove);
+        this.playHitFeedback(0, this.game.health - healthBefore);
         this.render();
       }
     });
@@ -98,6 +103,7 @@ export class GameView {
       this.removingCard = false;
       this.upgradingCard = false;
       this.game.startNewRun();
+      this.drawnCards = new Set(this.game.hand);
       this.render();
     });
     this.elements.drawPileButton.addEventListener("click", () => {
@@ -108,6 +114,7 @@ export class GameView {
       this.openPile = this.openPile === "discard" ? null : "discard";
       this.renderPile();
     });
+    this.drawnCards = new Set(this.game.hand);
     this.render();
   }
 
@@ -121,6 +128,7 @@ export class GameView {
     this.elements.encounterCount.textContent = String(this.game.encounterNumber).padStart(2, "0");
     this.elements.enemyName.textContent = enemy.name;
     this.elements.enemyFigure.textContent = enemy.icon;
+    this.elements.enemyFigure.classList.toggle("enemy-defeated", enemy.isDefeated);
     this.elements.enemyHealthText.textContent = `${enemy.health} / ${enemy.maxHealth}`;
     this.elements.enemyHealthFill.style.width = `${(enemy.health / enemy.maxHealth) * 100}%`;
     const move = enemy.nextMove;
@@ -305,6 +313,7 @@ export class GameView {
       return;
     }
     if (this.game.phase === "reward") {
+      this.drawnCards.clear();
       if (this.removingCard) {
         this.renderRemovePicker();
       } else if (this.upgradingCard) {
@@ -317,19 +326,27 @@ export class GameView {
 
     this.game.hand.forEach((card, index) => {
       const button = this.buildCardButton(card, this.game.currentEnergy < card.cost);
+      if (this.drawnCards.has(card)) {
+        button.classList.add("card-draw");
+        button.style.setProperty("--deal-index", String(index));
+      }
       button.addEventListener("click", () => {
+        const handBefore = [...this.game.hand];
         const enemyHealthBefore = this.game.enemy.health;
         const playerHealthBefore = this.game.health;
         if (this.game.playCard(index)) {
+          this.markDrawnCards(handBefore);
+          this.playCardFlight(button);
           this.playHitFeedback(
             enemyHealthBefore - this.game.enemy.health,
-            playerHealthBefore - this.game.health
+            this.game.health - playerHealthBefore
           );
           this.render();
         }
       });
       this.elements.hand.append(button);
     });
+    this.drawnCards.clear();
 
     if (this.game.hand.length === 0) {
       const emptyHand = document.createElement("p");
@@ -637,6 +654,67 @@ export class GameView {
     } else if (playerDelta > 0) {
       this.spawnFloat(this.elements.playerPanel, `+${playerDelta}`, "player");
     }
+  }
+
+  private markDrawnCards(previousHand: readonly Card[]): void {
+    const remaining = new Map<Card, number>();
+    for (const card of previousHand) {
+      remaining.set(card, (remaining.get(card) ?? 0) + 1);
+    }
+
+    for (const card of this.game.hand) {
+      const count = remaining.get(card) ?? 0;
+      if (count === 0) {
+        this.drawnCards.add(card);
+      } else {
+        remaining.set(card, count - 1);
+      }
+    }
+  }
+
+  private playCardFlight(card: HTMLButtonElement): void {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const from = card.getBoundingClientRect();
+    const target = this.elements.enemyFigure.getBoundingClientRect();
+    const flight = card.cloneNode(true) as HTMLButtonElement;
+    flight.classList.remove("card-draw");
+    flight.classList.add("card-flight");
+    flight.setAttribute("aria-hidden", "true");
+    flight.style.left = `${from.left}px`;
+    flight.style.top = `${from.top}px`;
+    flight.style.width = `${from.width}px`;
+    flight.style.height = `${from.height}px`;
+    flight.style.maxWidth = "none";
+    flight.style.flex = "none";
+    document.body.append(flight);
+
+    const translateX = target.left + target.width / 2 - from.left - from.width / 2;
+    const translateY = target.top + target.height / 2 - from.top - from.height / 2;
+    const animation = flight.animate(
+      [
+        { transform: "translate(0, 0) scale(1) rotate(0)", opacity: 1 },
+        { transform: `translate(${translateX}px, ${translateY}px) scale(0.35) rotate(-8deg)`, opacity: 0 }
+      ],
+      { duration: 420, easing: "cubic-bezier(0.2, 0.75, 0.3, 1)" }
+    );
+    animation.onfinish = () => flight.remove();
+  }
+
+  private playEnemyMoveFeedback(move: "attack" | "block" | "strength"): void {
+    const className = {
+      attack: "enemy-attack",
+      block: "enemy-guard",
+      strength: "enemy-power"
+    }[move];
+    this.elements.enemyFigure.classList.remove(className);
+    void this.elements.enemyFigure.offsetWidth;
+    this.elements.enemyFigure.classList.add(className);
+    window.setTimeout(() => {
+      this.elements.enemyFigure.classList.remove(className);
+    }, 600);
   }
 
   private spawnFloat(container: HTMLElement, text: string, extraClass: string): void {
