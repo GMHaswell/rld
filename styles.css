@@ -352,6 +352,39 @@ h1, h2, p { margin-top: 0; }
 .rest-desc { color: #b0aeb6; font-size: 10px; line-height: 1.4; }
 .rest-desc strong { color: #f1e5d4; font-weight: 600; }
 
+.remove-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 148px;
+  min-height: 120px;
+  padding: 14px 12px;
+  color: #ece8e0;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(134, 212, 193, 0.5);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+.remove-option:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--teal); background: rgba(134, 212, 193, 0.07); }
+.remove-option:disabled { cursor: not-allowed; opacity: 0.45; }
+.remove-icon { color: var(--teal); font-size: 24px; }
+.remove-name { font: 600 14px "Playfair Display", Georgia, serif; }
+.remove-desc { color: #b0aeb6; font-size: 10px; line-height: 1.4; }
+
+.remove-back {
+  padding: 6px 10px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  font: 11px "DM Mono", monospace;
+  letter-spacing: 0.08em;
+}
+.remove-back:hover { color: #f4f0e8; border-color: var(--muted); }
+
 .relic-offer {
   display: flex;
   flex-direction: column;

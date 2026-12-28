@@ -81,6 +81,7 @@ export class GameView {
   };
 
   private openPile: PileName | null = null;
+  private removingCard = false;
 
   public constructor(private readonly game: Game) {
     this.elements.endTurnButton.addEventListener("click", () => {
@@ -92,6 +93,7 @@ export class GameView {
     });
     this.elements.restartButton.addEventListener("click", () => {
       this.openPile = null;
+      this.removingCard = false;
       this.game.startNewRun();
       this.render();
     });
@@ -107,6 +109,9 @@ export class GameView {
   }
 
   private render(): void {
+    if (this.game.phase !== "reward") {
+      this.removingCard = false;
+    }
     const enemy = this.game.enemy;
     const gameOver = this.game.phase === "won" || this.game.phase === "lost";
     this.elements.encounterCount.textContent = String(this.game.encounterNumber).padStart(2, "0");
@@ -156,7 +161,7 @@ export class GameView {
     this.elements.handHint.textContent = this.game.phase === "player"
       ? "Choose a card to play"
       : this.game.phase === "reward"
-        ? "Claim a card, then a relic — or rest"
+        ? "Take a card, rest, or cast one away — then claim a relic"
         : "Combat is over";
     this.elements.endTurnButton.disabled = this.game.phase !== "player";
     if (gameOver) {
@@ -266,6 +271,7 @@ export class GameView {
     this.appendSummaryRow(summary, "DAMAGE DEALT", String(this.game.stats.damageDealt));
     this.appendSummaryRow(summary, "DAMAGE TAKEN", String(this.game.stats.damageTaken));
     this.appendSummaryRow(summary, "CARDS PLAYED", String(this.game.stats.cardsPlayed));
+    this.appendSummaryRow(summary, "CARDS REMOVED", String(this.game.stats.cardsRemoved));
     const relicNames = this.game.relics.length > 0
       ? this.game.relics.map(relic => relic.name).join(" · ")
       : "—";
@@ -288,7 +294,11 @@ export class GameView {
   private renderHand(): void {
     this.elements.hand.replaceChildren();
     if (this.game.phase === "reward") {
-      this.renderReward();
+      if (this.removingCard) {
+        this.renderRemovePicker();
+      } else {
+        this.renderReward();
+      }
       return;
     }
 
@@ -371,6 +381,28 @@ export class GameView {
     });
     cardRow.append(restButton);
 
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "remove-option";
+    removeButton.disabled = reward.pickedCard || this.game.deckCount === 0;
+    removeButton.setAttribute("aria-label", "Cast away a card: pick a card from your deck to remove for the rest of the run.");
+    const removeIcon = document.createElement("span");
+    removeIcon.className = "remove-icon";
+    removeIcon.setAttribute("aria-hidden", "true");
+    removeIcon.textContent = "✕";
+    const removeName = document.createElement("span");
+    removeName.className = "remove-name";
+    removeName.textContent = "Cast away a card";
+    const removeDesc = document.createElement("span");
+    removeDesc.className = "remove-desc";
+    removeDesc.textContent = "Permanently remove a card from your deck.";
+    removeButton.append(removeIcon, removeName, removeDesc);
+    removeButton.addEventListener("click", () => {
+      this.removingCard = true;
+      this.render();
+    });
+    cardRow.append(removeButton);
+
     const relicRow = document.createElement("div");
     relicRow.className = "reward-row";
     relicRow.append(this.buildRewardTitle("THE ARCHIVE OFFERS — TAKE A RELIC"));
@@ -400,6 +432,40 @@ export class GameView {
     });
 
     column.append(cardRow, relicRow);
+    this.elements.hand.append(column);
+  }
+
+  private renderRemovePicker(): void {
+    const column = document.createElement("div");
+    column.className = "reward-column";
+
+    const row = document.createElement("div");
+    row.className = "reward-row";
+    row.append(this.buildRewardTitle("CAST AWAY — PICK A CARD TO REMOVE FROM YOUR DECK"));
+
+    const backButton = document.createElement("button");
+    backButton.type = "button";
+    backButton.className = "remove-back";
+    backButton.setAttribute("aria-label", "Back to the rewards");
+    backButton.textContent = "← Back";
+    backButton.addEventListener("click", () => {
+      this.removingCard = false;
+      this.render();
+    });
+    row.append(backButton);
+
+    this.game.deckCards.forEach((card, index) => {
+      const button = this.buildCardButton(card, false);
+      button.addEventListener("click", () => {
+        if (this.game.removeCardFromDeck(index)) {
+          this.removingCard = false;
+          this.render();
+        }
+      });
+      row.append(button);
+    });
+
+    column.append(row);
     this.elements.hand.append(column);
   }
 
