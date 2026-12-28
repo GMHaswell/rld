@@ -45,7 +45,7 @@ The Serpent and the Queen can turn **Weak** on *you*: your attacks deal −2 dam
 - `src/game/` contains the game rules, state, reward flow, and run stats.
 - `src/ui/` renders the game and wires browser interactions.
 
-Relic effects use typed effect kinds interpreted by the relic model. Deck composition and reward pools are lists of card IDs in `src/data/cards.json`.
+Each relic in `src/data/relics.json` declares a typed effect kind plus the triggers it listens to: `onAcquire`, `onTurnStart`, `onCardPlay`, `onEnemyDefeated`, `onDamageDealt`. The game fires a trigger at its moment — for example, `playCard()` fires `onCardPlay` — and procs every listening relic in the order the relics were acquired. Deck composition and reward pools are lists of card IDs in `src/data/cards.json`.
 
 Card effects are parsed from each card's `description`; there is no separate effect definition to keep in sync. Each sentence must use a supported action form: `Deal N damage.`, `Gain N block.`, `Draw N card(s).`, `Heal N HP.`, `Gain N energy.`, or `Weaken the foe: its next attack deals N less damage.` Unsupported wording fails during startup with the card ID and unrecognized text.
 
@@ -78,3 +78,4 @@ Rewards can also offer:
 - **Hollow Vessel** — +10 max health, and heal 10 HP.
 - **Scribe's Quill** — your first skill each turn draws an extra card.
 - **Ember Shard** — your attacks deal +2 damage.
+- **Paper Clip** — whenever you play a card, deal 1 damage to a random enemy.
