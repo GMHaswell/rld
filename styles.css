@@ -605,6 +605,8 @@ h1, h2, p { margin-top: 0; }
     #11131b;
 }
 
+.start-screen[hidden] { display: none; }
+
 .start-card { width: min(560px, 100%); display: grid; gap: 14px; text-align: center; }
 .start-eyebrow { margin: 0; color: var(--gold); font-family: "DM Mono", monospace; letter-spacing: 0.1em; font-size: 10px; }
 .start-title { margin: 0; font: 600 34px/1.15 "Playfair Display", Georgia, serif; letter-spacing: 0.01em; }
