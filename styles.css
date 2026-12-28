@@ -590,3 +590,50 @@ h1, h2, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Start screen */
+.start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 43%, rgba(81, 57, 87, 0.19), transparent 47%),
+    radial-gradient(ellipse at 50% 100%, rgba(44, 79, 76, 0.12), transparent 42%),
+    #11131b;
+}
+
+.start-card { width: min(560px, 100%); display: grid; gap: 14px; text-align: center; }
+.start-eyebrow { margin: 0; color: var(--gold); font-family: "DM Mono", monospace; letter-spacing: 0.1em; font-size: 10px; }
+.start-title { margin: 0; font: 600 34px/1.15 "Playfair Display", Georgia, serif; letter-spacing: 0.01em; }
+.start-subtitle { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+.start-choice {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  color: #aaaab3;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+.start-choice:hover { color: #fff; border-color: rgba(255, 255, 255, 0.3); }
+.start-choice:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.choice-name { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+.choice-detail { font-family: "DM Mono", monospace; font-size: 10px; letter-spacing: 0.06em; line-height: 1.5; }
+.start-choice-hard .choice-name { color: var(--gold); }
+.start-choice-hard:hover { border-color: rgba(228, 186, 114, 0.5); }
+
+.difficulty-tag {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+}

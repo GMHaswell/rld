@@ -37,6 +37,7 @@ interface GameElements {
   endTurnButton: HTMLButtonElement;
   restartButton: HTMLButtonElement;
   runStatus: HTMLElement;
+  difficultyTag: HTMLElement;
 }
 
 type PileName = "draw" | "discard";
@@ -84,7 +85,8 @@ export class GameView {
     hand: requireElement<HTMLDivElement>("#hand"),
     endTurnButton: requireElement<HTMLButtonElement>("#end-turn-button"),
     restartButton: requireElement<HTMLButtonElement>("#restart-button"),
-    runStatus: requireElement<HTMLElement>("#run-status")
+    runStatus: requireElement<HTMLElement>("#run-status"),
+    difficultyTag: requireElement<HTMLElement>("#difficulty-tag")
   };
 
   private openPile: PileName | null = null;
@@ -198,6 +200,9 @@ export class GameView {
       this.elements.endTurnButton.replaceChildren(document.createTextNode("End turn "), arrow);
     }
     this.elements.runStatus.textContent = this.game.status;
+    const isHard = this.game.difficulty === "hard";
+    this.elements.difficultyTag.hidden = !isHard;
+    this.elements.difficultyTag.textContent = isHard ? "HARD" : "";
     this.renderHand();
   }
 

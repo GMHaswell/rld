@@ -10,12 +10,28 @@
   </head>
   <body>
     <main class="game-shell">
+      <section class="start-screen" id="start-screen" aria-label="Choose your difficulty">
+        <div class="start-card">
+          <p class="start-eyebrow">✦ THE SUNKEN ARCHIVE</p>
+          <h1 class="start-title">Choose your descent</h1>
+          <p class="start-subtitle">Seven foes stand between you and the light. How will you descend?</p>
+          <button class="start-choice" id="start-normal" type="button">
+            <span class="choice-name">Normal</span>
+            <span class="choice-detail">The archive, as it is.</span>
+          </button>
+          <button class="start-choice start-choice-hard" id="start-hard" type="button">
+            <span class="choice-name">Hard</span>
+            <span class="choice-detail">Enemies deal 20% more damage with 20% more vitality. One fewer reward card.</span>
+          </button>
+        </div>
+      </section>
+
       <header class="topbar">
         <a class="wordmark" href="#" aria-label="Ash and Aether home">
           <span class="wordmark-mark" aria-hidden="true">✦</span>
           <span>ASH <span class="wordmark-muted">&amp; AETHER</span></span>
         </a>
-        <div class="run-label"><span class="run-dot"></span> THE SUNKEN ARCHIVE</div>
+        <div class="run-label"><span class="run-dot"></span> THE SUNKEN ARCHIVE<span class="difficulty-tag" id="difficulty-tag" hidden></span></div>
         <button class="restart-button" id="restart-button" type="button">↻ <span>New run</span></button>
       </header>
 

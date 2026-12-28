@@ -2,6 +2,8 @@ import enemyData from "../data/enemies.json";
 
 export type EnemyMoveKind = "attack" | "block" | "strength";
 
+export type Difficulty = "normal" | "hard";
+
 export interface EnemyMove {
   kind: EnemyMoveKind;
   amount: number;
@@ -16,6 +18,8 @@ interface EnemyDefinition {
 }
 
 const MOVE_KINDS: readonly EnemyMoveKind[] = ["attack", "block", "strength"];
+
+const DIFFICULTY_SCALES: Record<Difficulty, number> = { normal: 1, hard: 1.2 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -91,12 +95,17 @@ export class Enemy {
   public readonly maxHealth: number;
   public readonly moves: readonly EnemyMove[];
 
-  public constructor(definition: EnemyDefinition) {
+  public constructor(definition: EnemyDefinition, difficulty: Difficulty = "normal") {
+    const scale = DIFFICULTY_SCALES[difficulty];
+    const maxHealth = Math.round(definition.maxHealth * scale);
     this.name = definition.name;
     this.icon = definition.icon;
-    this.maxHealth = definition.maxHealth;
-    this.moves = [...definition.moves];
-    this.currentHealth = definition.maxHealth;
+    this.maxHealth = maxHealth;
+    this.moves = definition.moves.map(move =>
+      move.kind === "attack"
+        ? { ...move, amount: Math.round(move.amount * scale) }
+        : { ...move });
+    this.currentHealth = maxHealth;
   }
 
   public get health(): number {
@@ -188,6 +197,6 @@ export class Enemy {
   }
 }
 
-export function createEncounters(): Enemy[] {
-  return enemyDefinitions.map(definition => new Enemy(definition));
+export function createEncounters(difficulty: Difficulty = "normal"): Enemy[] {
+  return enemyDefinitions.map(definition => new Enemy(definition, difficulty));
 }
