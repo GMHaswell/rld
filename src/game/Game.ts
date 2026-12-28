@@ -243,6 +243,17 @@ export class Game {
     return amount;
   }
 
+  /**
+   * Deals direct damage to the enemy, bypassing any blocking or other defenses.
+   * @param amount 
+   * @returns 
+   */
+  public directDamageEnemy(amount: number): number {
+    this.enemy.loseHealth(amount);
+    this.runStats.damageDealt += amount;
+    return amount;
+  }
+
   public gainBlock(amount: number): void {
     this.playerBlock += amount;
   }

@@ -51,7 +51,7 @@
     "id": "paper_clip",
     "name": "Paper Clip",
     "icon": "@",
-    "description": "Whenever you play a card, deal 1 damage to a random enemy.",
+    "description": "Whenever you play a card, the enemy loses 1 HP.",
     "triggers": ["onCardPlay"],
     "effect": { "kind": "damageOnPlay", "amount": 1 }
   }

@@ -203,7 +203,7 @@ export class Relic {
         return null;
       }
       case "damageOnPlay": {
-        game.damageEnemy(this.effect.amount);
+        game.directDamageEnemy(this.effect.amount);
         return `${this.name} deals ${this.effect.amount} damage.`;
       }
     }
