@@ -11,6 +11,7 @@ interface GameElements {
   enemyBlock: HTMLSpanElement;
   enemyStrength: HTMLSpanElement;
   enemyWeak: HTMLSpanElement;
+  enemyPoison: HTMLSpanElement;
   enemyHealthText: HTMLSpanElement;
   enemyHealthFill: HTMLDivElement;
   turnCount: HTMLSpanElement;
@@ -22,6 +23,8 @@ interface GameElements {
   playerBlock: HTMLElement;
   playerWeak: HTMLElement;
   playerWeakText: HTMLElement;
+  playerStrength: HTMLElement;
+  playerStrengthText: HTMLElement;
   energyOrbs: HTMLDivElement;
   relicRow: HTMLDivElement;
   drawPileButton: HTMLButtonElement;
@@ -56,6 +59,7 @@ export class GameView {
     enemyBlock: requireElement<HTMLSpanElement>("#enemy-block"),
     enemyStrength: requireElement<HTMLSpanElement>("#enemy-strength"),
     enemyWeak: requireElement<HTMLSpanElement>("#enemy-weak"),
+    enemyPoison: requireElement<HTMLSpanElement>("#enemy-poison"),
     enemyHealthText: requireElement<HTMLSpanElement>("#enemy-health-text"),
     enemyHealthFill: requireElement<HTMLDivElement>("#enemy-health-fill"),
     turnCount: requireElement<HTMLSpanElement>("#turn-count"),
@@ -67,6 +71,8 @@ export class GameView {
     playerBlock: requireElement<HTMLElement>("#player-block"),
     playerWeak: requireElement<HTMLElement>("#player-weak"),
     playerWeakText: requireElement<HTMLElement>("#player-weak-text"),
+    playerStrength: requireElement<HTMLElement>("#player-strength"),
+    playerStrengthText: requireElement<HTMLElement>("#player-strength-text"),
     energyOrbs: requireElement<HTMLDivElement>("#energy-orbs"),
     relicRow: requireElement<HTMLDivElement>("#relic-row"),
     drawPileButton: requireElement<HTMLButtonElement>("#draw-pile-button"),
@@ -158,6 +164,8 @@ export class GameView {
     this.elements.enemyStrength.textContent = `▲ ${enemy.strength} STR`;
     this.elements.enemyWeak.hidden = enemy.weakLevels === 0 || gameOver;
     this.elements.enemyWeak.textContent = `WEAK −${enemy.weakLevels * 2} DMG`;
+    this.elements.enemyPoison.hidden = enemy.poison === 0 || gameOver;
+    this.elements.enemyPoison.textContent = `☣ ${enemy.poison} POISON`;
     this.elements.turnCount.textContent = String(this.game.turn);
     this.elements.combatMessage.textContent = this.game.message;
     this.renderSummary();
@@ -167,6 +175,9 @@ export class GameView {
     const playerWeak = this.game.playerWeak;
     this.elements.playerWeak.hidden = playerWeak === 0;
     this.elements.playerWeakText.textContent = `×${playerWeak} (−${playerWeak * 2} dmg)`;
+    const playerStrength = this.game.playerStrength;
+    this.elements.playerStrength.hidden = playerStrength === 0;
+    this.elements.playerStrengthText.textContent = `+${playerStrength} dmg`;
     this.renderEnergy();
     this.renderRelics();
     this.renderPile();

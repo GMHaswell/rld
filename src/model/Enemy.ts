@@ -84,6 +84,7 @@ export class Enemy {
   private moveIndex = 0;
   private currentBlock = 0;
   private currentStrength = 0;
+  private poisonStacks = 0;
 
   public readonly name: string;
   public readonly icon: string;
@@ -116,6 +117,10 @@ export class Enemy {
 
   public get strength(): number {
     return this.currentStrength;
+  }
+
+  public get poison(): number {
+    return this.poisonStacks;
   }
 
   public get nextMove(): EnemyMove {
@@ -171,6 +176,15 @@ export class Enemy {
 
   public reduceWeak(): void {
     this.weakStacks = Math.max(0, this.weakStacks - 1);
+  }
+
+  /** Adds to the venom seeping into the enemy. */
+  public applyPoison(levels: number): void {
+    this.poisonStacks += levels;
+  }
+
+  public reducePoison(): void {
+    this.poisonStacks = Math.max(0, this.poisonStacks - 1);
   }
 }
 

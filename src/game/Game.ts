@@ -24,6 +24,7 @@ export class Game {
   private maxPlayerHealth = 60;
   private playerBlock = 0;
   private playerWeakStacks = 0;
+  private strengthPoints = 0;
   private energy = 3;
   private maxEnergy = 3;
   private turnNumber = 1;
@@ -58,6 +59,10 @@ export class Game {
 
   public get playerWeak(): number {
     return this.playerWeakStacks;
+  }
+
+  public get playerStrength(): number {
+    return this.strengthPoints;
   }
 
   public get currentEnergy(): number {
@@ -152,6 +157,7 @@ export class Game {
     this.playerHealth = this.maxPlayerHealth;
     this.playerBlock = 0;
     this.playerWeakStacks = 0;
+    this.strengthPoints = 0;
     this.energy = this.maxEnergy;
     this.turnNumber = 1;
     this.currentEncounter = 0;
@@ -238,6 +244,20 @@ export class Game {
       return true;
     }
 
+    // Venom seeps in at the end of the enemy turn, then fades by one.
+    if (this.enemy.poison > 0) {
+      const poisonDamage = this.enemy.poison;
+      this.enemy.loseHealth(poisonDamage);
+      this.enemy.reducePoison();
+      this.runStats.damageDealt += poisonDamage;
+      message += ` Venom seeps for ${poisonDamage} damage.`;
+      if (this.enemy.isDefeated) {
+        this.currentMessage = message;
+        this.defeatEnemy();
+        return true;
+      }
+    }
+
     this.currentMessage = message;
     this.beginPlayerTurn();
     return true;
@@ -246,7 +266,7 @@ export class Game {
   /** Applies an attack's damage, including relic bonuses. Returns the damage actually dealt. */
   public damageEnemy(baseAmount: number): number {
     const weakPenalty = this.playerWeakStacks * 2;
-    const context: RelicProcContext = { amount: baseAmount };
+    const context: RelicProcContext = { amount: baseAmount + this.strengthPoints };
     this.fireRelicTrigger("onDamageDealt", context);
     const amount = Math.max(0, (context.amount ?? baseAmount) - weakPenalty);
     this.enemy.takeDamage(amount);
@@ -284,6 +304,15 @@ export class Game {
 
   public weakenEnemy(levels: number): void {
     this.enemy.applyWeak(levels);
+  }
+
+  /** Strength permanently boosts every one of the player's attacks. */
+  public gainStrength(amount: number): void {
+    this.strengthPoints += amount;
+  }
+
+  public poisonEnemy(levels: number): void {
+    this.enemy.applyPoison(levels);
   }
 
   public applyWeakToPlayer(levels: number): void {
@@ -525,7 +554,8 @@ export class Game {
   }
 
   private defeatEnemy(): void {
-    if (this.currentPhase !== "player") {
+    // "enemy" covers foes finishing themselves off with poison.
+    if (this.currentPhase !== "player" && this.currentPhase !== "enemy") {
       return;
     }
 

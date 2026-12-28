@@ -9,7 +9,10 @@ type CardEffect =
   | { kind: "draw"; amount: number }
   | { kind: "heal"; amount: number }
   | { kind: "energy"; amount: number }
-  | { kind: "weaken"; levels: number };
+  | { kind: "weaken"; levels: number }
+  | { kind: "poison"; levels: number }
+  | { kind: "strength"; amount: number }
+  | { kind: "multiHit"; hits: number; amount: number };
 
 type CardEffectKind = CardEffect["kind"];
 
@@ -96,6 +99,26 @@ function parseAction(cardId: string, action: string): CardEffect {
     return { kind: "weaken", levels: reduction / 2 };
   }
 
+  match = /^Deal (\d+) damage (\d+) times?$/i.exec(action);
+  if (match) {
+    const hits = match[2];
+    const hitCount = Number(hits);
+    if (!Number.isSafeInteger(hitCount) || hitCount <= 0) {
+      throw new Error(`Card "${cardId}" has an invalid hit count in "${action}".`);
+    }
+    return { kind: "multiHit", amount: readTextAmount(match, cardId, action), hits: hitCount };
+  }
+
+  match = /^Apply (\d+) poison$/i.exec(action);
+  if (match) {
+    return { kind: "poison", levels: readTextAmount(match, cardId, action) };
+  }
+
+  match = /^Gain (\d+) strength$/i.exec(action);
+  if (match) {
+    return { kind: "strength", amount: readTextAmount(match, cardId, action) };
+  }
+
   throw new Error(`Card "${cardId}" has an unsupported action in its description: "${action}".`);
 }
 
@@ -113,7 +136,10 @@ const EFFECT_KINDS: readonly CardEffectKind[] = [
   "draw",
   "heal",
   "energy",
-  "weaken"
+  "weaken",
+  "poison",
+  "strength",
+  "multiHit"
 ];
 
 function readUpgrade(record: Record<string, unknown>, context: string): CardUpgrade {
@@ -156,6 +182,13 @@ function applyUpgrade(definition: CardDefinition): CardEffect[] {
         return { kind: "energy", amount: effect.amount + boost };
       case "weaken":
         return { kind: "weaken", levels: effect.levels + boost };
+      case "poison":
+        return { kind: "poison", levels: effect.levels + boost };
+      case "strength":
+        return { kind: "strength", amount: effect.amount + boost };
+      case "multiHit":
+        // Upgrades grow the damage of every hit, not the hit count.
+        return { kind: "multiHit", hits: effect.hits, amount: effect.amount + boost };
     }
   });
 }
@@ -176,6 +209,12 @@ function describeEffects(effects: readonly CardEffect[]): string {
           return `Gain ${effect.amount} energy.`;
         case "weaken":
           return `Weaken ${effect.levels * 2}.`;
+        case "poison":
+          return `Apply ${effect.levels} poison.`;
+        case "strength":
+          return `Gain ${effect.amount} strength.`;
+        case "multiHit":
+          return `Deal ${effect.amount} damage ${effect.hits} times.`;
       }
     })
     .join(" ");
@@ -255,7 +294,9 @@ export class Card {
     this.id = definition.id;
     this.name = definition.name;
     this.cost = definition.cost;
-    this.type = definition.effects.some(effect => effect.kind === "damage") ? "attack" : "skill";
+    this.type = definition.effects.some(effect =>
+      effect.kind === "damage" || effect.kind === "multiHit"
+    ) ? "attack" : "skill";
     this.icon = definition.icon;
     this.upgraded = upgraded;
     this.effects = upgraded ? applyUpgrade(definition) : definition.effects;
@@ -292,6 +333,22 @@ export class Card {
         case "weaken":
           game.weakenEnemy(effect.levels);
           break;
+        case "poison":
+          game.poisonEnemy(effect.levels);
+          this.addAmount(values, "poison", effect.levels);
+          break;
+        case "strength":
+          game.gainStrength(effect.amount);
+          this.addAmount(values, "strength", effect.amount);
+          break;
+        case "multiHit": {
+          let dealt = 0;
+          for (let hit = 0; hit < effect.hits && !game.enemy.isDefeated; hit += 1) {
+            dealt += game.damageEnemy(effect.amount);
+          }
+          this.addAmount(values, "damage", dealt);
+          break;
+        }
       }
     }
 
