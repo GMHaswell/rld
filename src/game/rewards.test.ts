@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Card } from "../model/Card.js";
 import type { Game } from "./Game.js";
 import { Game as GameClass } from "./Game.js";
 
@@ -20,6 +21,15 @@ function newGame(): Game {
 /** Kills the current enemy so the reward appears. */
 function winFight(game: Game): void {
   game.damageEnemy(9999);
+}
+
+/** The first card of a pile, or a loud failure if the pile is empty. */
+function firstCard(cards: readonly Card[]): Card {
+  const card = cards[0];
+  if (!card) {
+    throw new Error("expected a non-empty card list");
+  }
+  return card;
 }
 
 describe("the reward after a victory", () => {
@@ -117,5 +127,89 @@ describe("the turn reset", () => {
     expect(game.status).toBe("JOURNEY COMPLETE");
     expect(game.reward).toBeNull();
     expect(game.enemy.health).toBe(0);
+  });
+});
+
+describe("casting a card away", () => {
+  it("burns the chosen card out of the deck", () => {
+    const game = newGame();
+    winFight(game);
+    const deckBefore = game.deckCount;
+    const card = firstCard(game.deckCards);
+    expect(game.removeCardFromDeck(0)).toBe(true);
+    expect(game.deckCount).toBe(deckBefore - 1);
+    expect(game.reward?.pickedCard).toBe(true);
+    expect(game.deckCards.includes(card)).toBe(false);
+    expect(game.removeCardFromDeck(0)).toBe(false);
+  });
+
+  it("removes a card from the draw pile", () => {
+    const game = newGame();
+    winFight(game);
+    const card = firstCard(game.drawPile);
+    const index = game.deckCards.indexOf(card);
+    const drawBefore = game.drawPileCount;
+    expect(game.removeCardFromDeck(index)).toBe(true);
+    expect(game.drawPileCount).toBe(drawBefore - 1);
+    expect(game.deckCards.includes(card)).toBe(false);
+  });
+
+  it("removes a card from the hand", () => {
+    const game = newGame();
+    winFight(game);
+    const card = firstCard(game.hand);
+    const index = game.deckCards.indexOf(card);
+    const handBefore = game.hand.length;
+    expect(game.removeCardFromDeck(index)).toBe(true);
+    expect(game.hand.length).toBe(handBefore - 1);
+    expect(game.hand.includes(card)).toBe(false);
+  });
+
+  it("removes a card from the discard pile", () => {
+    const game = newGame();
+    game.playCard(0); // the played card lands in the discard pile
+    winFight(game);
+    const card = firstCard(game.discardPile);
+    const index = game.deckCards.indexOf(card);
+    const discardBefore = game.discardPileCount;
+    expect(game.removeCardFromDeck(index)).toBe(true);
+    expect(game.discardPileCount).toBe(discardBefore - 1);
+    expect(game.discardPile.includes(card)).toBe(false);
+  });
+
+  it("rejects an out-of-range index without consuming the card slot", () => {
+    const game = newGame();
+    winFight(game);
+    expect(game.removeCardFromDeck(999)).toBe(false);
+    expect(game.reward?.pickedCard).toBe(false);
+  });
+
+  it("consumes the card slot without healing or adding a card", () => {
+    const game = newGame();
+    winFight(game);
+    const healthBefore = game.health;
+    const deckBefore = game.deckCount;
+    expect(game.removeCardFromDeck(0)).toBe(true);
+    expect(game.health).toBe(healthBefore);
+    expect(game.deckCount).toBe(deckBefore - 1);
+    expect(game.applyRewardCard(0)).toBe(false);
+  });
+
+  it("advances the run once the relic is also claimed", () => {
+    const game = newGame();
+    winFight(game);
+    expect(game.removeCardFromDeck(0)).toBe(true);
+    expect(game.phase).toBe("reward");
+    game.applyRewardRelic(0);
+    expect(game.phase).toBe("player");
+    expect(game.encounterNumber).toBe(2);
+  });
+
+  it("records the removal in the run stats", () => {
+    const game = newGame();
+    winFight(game);
+    expect(game.stats.cardsRemoved).toBe(0);
+    expect(game.removeCardFromDeck(0)).toBe(true);
+    expect(game.stats.cardsRemoved).toBe(1);
   });
 });

@@ -15,6 +15,7 @@ export interface RunStats {
   damageDealt: number;
   damageTaken: number;
   cardsPlayed: number;
+  cardsRemoved: number;
 }
 
 export class Game {
@@ -35,7 +36,7 @@ export class Game {
   private currentStatus = "A short journey begins";
   private rewardState: Reward | null = null;
   private ownedRelics: Relic[] = [];
-  private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0 };
+  private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0 };
 
   public constructor() {
     this.startNewRun();
@@ -121,6 +122,11 @@ export class Game {
     return this.drawStack.length + this.handCards.length + this.discardStack.length;
   }
 
+  /** Every card currently in the deck, in draw, hand, and discard order. */
+  public get deckCards(): readonly Card[] {
+    return [...this.drawStack, ...this.handCards, ...this.discardStack];
+  }
+
   public get reward(): Reward | null {
     return this.rewardState;
   }
@@ -151,7 +157,7 @@ export class Game {
     this.currentStatus = "A short journey begins";
     this.rewardState = null;
     this.ownedRelics = [];
-    this.runStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0 };
+    this.runStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0 };
     this.drawCards(5);
   }
 
@@ -366,6 +372,34 @@ export class Game {
       : "You rest by the embers, already whole.";
     this.finishRewardIfReady();
     return true;
+  }
+
+  public removeCardFromDeck(deckIndex: number): boolean {
+    const reward = this.rewardState;
+    if (!reward || reward.pickedCard) {
+      return false;
+    }
+
+    const card = this.deckCards[deckIndex];
+    if (!card) {
+      return false;
+    }
+
+    this.removeFromPile(this.drawStack, card);
+    this.removeFromPile(this.handCards, card);
+    this.removeFromPile(this.discardStack, card);
+    reward.pickedCard = true;
+    this.runStats.cardsRemoved += 1;
+    this.currentMessage = `You cast ${card.name} away. It is gone for good.`;
+    this.finishRewardIfReady();
+    return true;
+  }
+
+  private removeFromPile(pile: Card[], card: Card): void {
+    const index = pile.indexOf(card);
+    if (index !== -1) {
+      pile.splice(index, 1);
+    }
   }
 
   public applyRewardRelic(index: number): boolean {
