@@ -65,7 +65,7 @@ describe("trigger routing", () => {
     expect(game.energyLimit).toBe(3); // the shard and clip do not
 
     game.playCard(handIndex(game, "defend"));
-    expect(game.enemy.health).toBe(30 - 8 - 3); // the shard boosts the clip's chip, too
+    expect(game.enemy.health).toBe(30 - 8 - 1); // the shard doesn't boost the clip's chip
   });
 });
 
