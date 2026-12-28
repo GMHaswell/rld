@@ -30,6 +30,7 @@
       "cost": 1,
       "icon": "⚔",
       "description": "Deal 6 damage.",
+      "upgrade": { "damage": 2 },
       "message": "Strike deals {damage} damage."
     },
     {
@@ -38,6 +39,7 @@
       "cost": 1,
       "icon": "◈",
       "description": "Gain 5 block.",
+      "upgrade": { "block": 2 },
       "message": "You brace for the coming blow. +{block} block."
     },
     {
@@ -46,6 +48,7 @@
       "cost": 2,
       "icon": "✹",
       "description": "Deal 14 damage.",
+      "upgrade": { "damage": 4 },
       "message": "Cinder Blow deals {damage} damage."
     },
     {
@@ -54,6 +57,7 @@
       "cost": 0,
       "icon": "✧",
       "description": "Draw 1 card.",
+      "upgrade": { "draw": 1 },
       "message": "You gather your thoughts and draw a card."
     },
     {
@@ -62,6 +66,7 @@
       "cost": 0,
       "icon": "↯",
       "description": "Deal 3 damage.",
+      "upgrade": { "damage": 2 },
       "message": "A quick cut lands for {damage} damage."
     },
     {
@@ -70,6 +75,7 @@
       "cost": 1,
       "icon": "⛊",
       "description": "Deal 3 damage. Gain 4 block.",
+      "upgrade": { "damage": 2, "block": 2 },
       "message": "Shield Bash deals {damage} damage and grants {block} block."
     },
     {
@@ -78,6 +84,7 @@
       "cost": 1,
       "icon": "➤",
       "description": "Deal 6 damage. Heal 3 HP.",
+      "upgrade": { "damage": 2, "heal": 2 },
       "message": "Vampiric Bolt deals {damage} damage and heals {recovery} HP."
     },
     {
@@ -86,6 +93,7 @@
       "cost": 2,
       "icon": "✦",
       "description": "Deal 11 damage. Gain 4 block.",
+      "upgrade": { "damage": 4, "block": 2 },
       "message": "A lance of burning air strikes for {damage} damage and grants {block} block."
     },
     {
@@ -94,6 +102,7 @@
       "cost": 1,
       "icon": "✕",
       "description": "Deal 5 damage. Weaken 2.",
+      "upgrade": { "damage": 2, "weaken": 1 },
       "message": "Tearing blows deal {damage} damage and weaken the foe."
     },
     {
@@ -102,6 +111,7 @@
       "cost": 1,
       "icon": "⛉",
       "description": "Gain 7 block.",
+      "upgrade": { "block": 2 },
       "message": "You raise a wall of iron. +{block} block."
     },
     {
@@ -110,6 +120,7 @@
       "cost": 1,
       "icon": "❋",
       "description": "Draw 2 cards.",
+      "upgrade": { "draw": 1 },
       "message": "You breathe, and your thoughts gather. Draw 2 cards."
     },
     {
@@ -118,6 +129,7 @@
       "cost": 0,
       "icon": "⛋",
       "description": "Gain 3 block.",
+      "upgrade": { "block": 2 },
       "message": "A thin ward of ash settles around you. +{block} block."
     },
     {
@@ -126,6 +138,7 @@
       "cost": 1,
       "icon": "↻",
       "description": "Gain 1 energy. Draw 1 card.",
+      "upgrade": { "energy": 1, "draw": 1 },
       "message": "You find a second breath. +{energy} energy, draw 1 card."
     }
   ]

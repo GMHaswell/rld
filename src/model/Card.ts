@@ -11,6 +11,10 @@ type CardEffect =
   | { kind: "energy"; amount: number }
   | { kind: "weaken"; levels: number };
 
+type CardEffectKind = CardEffect["kind"];
+
+type CardUpgrade = Partial<Record<CardEffectKind, number>>;
+
 interface CardDefinition {
   id: string;
   name: string;
@@ -19,6 +23,7 @@ interface CardDefinition {
   description: string;
   effects: CardEffect[];
   message: string;
+  upgrade: CardUpgrade;
 }
 
 interface CardCatalog {
@@ -102,6 +107,80 @@ function parseDescription(cardId: string, description: string): CardEffect[] {
   return actions.map(action => parseAction(cardId, action));
 }
 
+const EFFECT_KINDS: readonly CardEffectKind[] = [
+  "damage",
+  "block",
+  "draw",
+  "heal",
+  "energy",
+  "weaken"
+];
+
+function readUpgrade(record: Record<string, unknown>, context: string): CardUpgrade {
+  const raw = record["upgrade"];
+  if (raw === undefined) {
+    return {};
+  }
+  if (!isRecord(raw)) {
+    throw new Error(`${context}.upgrade must be an object of effect boosts.`);
+  }
+  const upgrade: CardUpgrade = {};
+  for (const [kind, amount] of Object.entries(raw)) {
+    if (!EFFECT_KINDS.includes(kind as CardEffectKind)) {
+      throw new Error(`${context}.upgrade has an unknown effect kind "${kind}".`);
+    }
+    if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
+      throw new Error(`${context}.upgrade.${kind} must be a positive integer.`);
+    }
+    upgrade[kind as CardEffectKind] = amount;
+  }
+  return upgrade;
+}
+
+function applyUpgrade(definition: CardDefinition): CardEffect[] {
+  return definition.effects.map(effect => {
+    const boost = definition.upgrade[effect.kind];
+    if (boost === undefined) {
+      return effect;
+    }
+    switch (effect.kind) {
+      case "damage":
+        return { kind: "damage", amount: effect.amount + boost };
+      case "block":
+        return { kind: "block", amount: effect.amount + boost };
+      case "draw":
+        return { kind: "draw", amount: effect.amount + boost };
+      case "heal":
+        return { kind: "heal", amount: effect.amount + boost };
+      case "energy":
+        return { kind: "energy", amount: effect.amount + boost };
+      case "weaken":
+        return { kind: "weaken", levels: effect.levels + boost };
+    }
+  });
+}
+
+function describeEffects(effects: readonly CardEffect[]): string {
+  return effects
+    .map(effect => {
+      switch (effect.kind) {
+        case "damage":
+          return `Deal ${effect.amount} damage.`;
+        case "block":
+          return `Gain ${effect.amount} block.`;
+        case "draw":
+          return `Draw ${effect.amount} card${effect.amount === 1 ? "" : "s"}.`;
+        case "heal":
+          return `Heal ${effect.amount} HP.`;
+        case "energy":
+          return `Gain ${effect.amount} energy.`;
+        case "weaken":
+          return `Weaken ${effect.levels * 2}.`;
+      }
+    })
+    .join(" ");
+}
+
 function parseCard(value: unknown, index: number): CardDefinition {
   const context = `cards[${index}]`;
   if (!isRecord(value)) {
@@ -117,7 +196,8 @@ function parseCard(value: unknown, index: number): CardDefinition {
     icon: readString(value, "icon", context),
     description,
     effects: parseDescription(id, description),
-    message: readString(value, "message", context)
+    message: readString(value, "message", context),
+    upgrade: readUpgrade(value, context)
   };
 }
 
@@ -168,19 +248,28 @@ export class Card {
   public readonly type: CardType;
   public readonly icon: string;
   public readonly description: string;
+  public readonly upgraded: boolean;
+  private readonly effects: readonly CardEffect[];
 
-  public constructor(private readonly definition: CardDefinition) {
+  public constructor(private readonly definition: CardDefinition, upgraded = false) {
     this.id = definition.id;
     this.name = definition.name;
     this.cost = definition.cost;
     this.type = definition.effects.some(effect => effect.kind === "damage") ? "attack" : "skill";
     this.icon = definition.icon;
-    this.description = definition.description;
+    this.upgraded = upgraded;
+    this.effects = upgraded ? applyUpgrade(definition) : definition.effects;
+    this.description = upgraded ? describeEffects(this.effects) : definition.description;
+  }
+
+  /** A fresh upgraded copy of this card's definition. */
+  public upgradedCopy(): Card {
+    return new Card(this.definition, true);
   }
 
   public play(game: Game): string {
     const values: Record<string, number | string> = {};
-    for (const effect of this.definition.effects) {
+    for (const effect of this.effects) {
       switch (effect.kind) {
         case "damage":
           this.addAmount(values, "damage", game.damageEnemy(effect.amount));

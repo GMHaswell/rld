@@ -82,6 +82,7 @@ export class GameView {
 
   private openPile: PileName | null = null;
   private removingCard = false;
+  private upgradingCard = false;
 
   public constructor(private readonly game: Game) {
     this.elements.endTurnButton.addEventListener("click", () => {
@@ -94,6 +95,7 @@ export class GameView {
     this.elements.restartButton.addEventListener("click", () => {
       this.openPile = null;
       this.removingCard = false;
+      this.upgradingCard = false;
       this.game.startNewRun();
       this.render();
     });
@@ -111,6 +113,7 @@ export class GameView {
   private render(): void {
     if (this.game.phase !== "reward") {
       this.removingCard = false;
+      this.upgradingCard = false;
     }
     const enemy = this.game.enemy;
     const gameOver = this.game.phase === "won" || this.game.phase === "lost";
@@ -161,7 +164,7 @@ export class GameView {
     this.elements.handHint.textContent = this.game.phase === "player"
       ? "Choose a card to play"
       : this.game.phase === "reward"
-        ? "Take a card, rest, or cast one away — then claim a relic"
+        ? "Take a card, rest, upgrade, or cast one away — then claim a relic"
         : "Combat is over";
     this.elements.endTurnButton.disabled = this.game.phase !== "player";
     if (gameOver) {
@@ -238,7 +241,7 @@ export class GameView {
       icon.className = "pile-chip-icon";
       icon.setAttribute("aria-hidden", "true");
       icon.textContent = card.icon;
-      chip.append(icon, document.createTextNode(card.name));
+      chip.append(icon, document.createTextNode(card.upgraded ? `${card.name} +` : card.name));
       list.append(chip);
     }
     if (pile.length === 0) {
@@ -272,6 +275,7 @@ export class GameView {
     this.appendSummaryRow(summary, "DAMAGE TAKEN", String(this.game.stats.damageTaken));
     this.appendSummaryRow(summary, "CARDS PLAYED", String(this.game.stats.cardsPlayed));
     this.appendSummaryRow(summary, "CARDS REMOVED", String(this.game.stats.cardsRemoved));
+    this.appendSummaryRow(summary, "CARDS UPGRADED", String(this.game.stats.cardsUpgraded));
     const relicNames = this.game.relics.length > 0
       ? this.game.relics.map(relic => relic.name).join(" · ")
       : "—";
@@ -296,6 +300,8 @@ export class GameView {
     if (this.game.phase === "reward") {
       if (this.removingCard) {
         this.renderRemovePicker();
+      } else if (this.upgradingCard) {
+        this.renderUpgradePicker();
       } else {
         this.renderReward();
       }
@@ -380,6 +386,28 @@ export class GameView {
       }
     });
     cardRow.append(restButton);
+
+    const upgradeButton = document.createElement("button");
+    upgradeButton.type = "button";
+    upgradeButton.className = "upgrade-option";
+    upgradeButton.disabled = reward.pickedCard || this.game.deckCards.every(card => card.upgraded);
+    upgradeButton.setAttribute("aria-label", "Upgrade a card: pick a card from your deck to forge anew with boosted effects.");
+    const upgradeIcon = document.createElement("span");
+    upgradeIcon.className = "upgrade-icon";
+    upgradeIcon.setAttribute("aria-hidden", "true");
+    upgradeIcon.textContent = "⬆";
+    const upgradeName = document.createElement("span");
+    upgradeName.className = "upgrade-name";
+    upgradeName.textContent = "Upgrade a card";
+    const upgradeDesc = document.createElement("span");
+    upgradeDesc.className = "upgrade-desc";
+    upgradeDesc.textContent = "Forge a card anew with boosted effects.";
+    upgradeButton.append(upgradeIcon, upgradeName, upgradeDesc);
+    upgradeButton.addEventListener("click", () => {
+      this.upgradingCard = true;
+      this.render();
+    });
+    cardRow.append(upgradeButton);
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
@@ -469,6 +497,40 @@ export class GameView {
     this.elements.hand.append(column);
   }
 
+  private renderUpgradePicker(): void {
+    const column = document.createElement("div");
+    column.className = "reward-column";
+
+    const row = document.createElement("div");
+    row.className = "reward-row";
+    row.append(this.buildRewardTitle("UPGRADE — PICK A CARD TO FORGE ANEW"));
+
+    const backButton = document.createElement("button");
+    backButton.type = "button";
+    backButton.className = "upgrade-back";
+    backButton.setAttribute("aria-label", "Back to the rewards");
+    backButton.textContent = "← Back";
+    backButton.addEventListener("click", () => {
+      this.upgradingCard = false;
+      this.render();
+    });
+    row.append(backButton);
+
+    this.game.deckCards.forEach((card, index) => {
+      const button = this.buildCardButton(card, card.upgraded);
+      button.addEventListener("click", () => {
+        if (this.game.upgradeCardInDeck(index)) {
+          this.upgradingCard = false;
+          this.render();
+        }
+      });
+      row.append(button);
+    });
+
+    column.append(row);
+    this.elements.hand.append(column);
+  }
+
   private buildRewardTitle(text: string): HTMLParagraphElement {
     const title = document.createElement("p");
     title.className = "reward-title";
@@ -479,16 +541,17 @@ export class GameView {
   private buildCardButton(card: Card, disabled: boolean): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `playing-card ${card.type}`;
+    button.className = `playing-card ${card.type}${card.upgraded ? " upgraded" : ""}`;
     button.disabled = disabled;
-    button.setAttribute("aria-label", `${card.name}, costs ${card.cost} energy. ${card.description}`);
+    const upgradedNote = card.upgraded ? ", upgraded" : "";
+    button.setAttribute("aria-label", `${card.name}${upgradedNote}, costs ${card.cost} energy. ${card.description}`);
 
     const cost = document.createElement("span");
     cost.className = "card-cost";
     cost.textContent = String(card.cost);
     const title = document.createElement("span");
     title.className = "card-title";
-    title.textContent = card.name;
+    title.textContent = card.upgraded ? `${card.name} +` : card.name;
     const art = document.createElement("span");
     art.className = "card-art";
     art.setAttribute("aria-hidden", "true");
