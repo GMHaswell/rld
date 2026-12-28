@@ -29,9 +29,17 @@ function handIndex(game: Game, cardId: string): number {
   return game.hand.findIndex(card => card.id === cardId);
 }
 
+/** Advances past the "choose your path" screen, keeping the queue's natural order. */
+function passEncounter(game: Game): void {
+  if (game.phase === "encounter") {
+    game.chooseNextEncounter(0);
+  }
+}
+
 /** Kills the current enemy, then claims the first reward relic with the given id. */
 function claimRelic(game: Game, id: string): void {
   for (;;) {
+    passEncounter(game);
     const reward = game.reward;
     if (!reward) {
       game.damageEnemy(9999);
@@ -45,8 +53,9 @@ function claimRelic(game: Game, id: string): void {
     }
     game.applyRewardRelic(index);
     game.applyRewardCard(0);
-    return;
+    break;
   }
+  passEncounter(game); // settle the choice so the next fight starts
 }
 
 describe("trigger routing", () => {
@@ -89,6 +98,7 @@ describe("relic effects", () => {
     expect(game.reward?.relics.map(relic => relic.id)).toEqual(["chalice", "mirebloom", "pendant"]);
     game.applyRewardRelic(0);
     game.applyRewardCard(0);
+    game.chooseNextEncounter(0);
 
     game.damageEnemy(9999);
     expect(game.reward?.relics.map(relic => relic.id)).toEqual(["mirebloom", "pendant", "vessel"]);

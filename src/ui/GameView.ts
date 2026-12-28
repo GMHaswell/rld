@@ -1,5 +1,6 @@
 import type { Game } from "../game/Game.js";
 import type { Card } from "../model/Card.js";
+import type { Enemy } from "../model/Enemy.js";
 
 interface GameElements {
   encounterCount: HTMLSpanElement;
@@ -173,7 +174,9 @@ export class GameView {
       ? "Choose a card to play"
       : this.game.phase === "reward"
         ? "Take a card, rest, upgrade, or cast one away — then claim a relic"
-        : "Combat is over";
+        : this.game.phase === "encounter"
+          ? "Choose your next encounter"
+          : "Combat is over";
     this.elements.endTurnButton.disabled = this.game.phase !== "player";
     if (gameOver) {
       this.elements.endTurnButton.textContent = "Run over";
@@ -305,6 +308,10 @@ export class GameView {
 
   private renderHand(): void {
     this.elements.hand.replaceChildren();
+    if (this.game.phase === "encounter") {
+      this.renderEncounterChoice();
+      return;
+    }
     if (this.game.phase === "reward") {
       this.drawnCards.clear();
       if (this.removingCard) {
@@ -478,6 +485,62 @@ export class GameView {
 
     column.append(cardRow, relicRow);
     this.elements.hand.append(column);
+  }
+
+  private renderEncounterChoice(): void {
+    const column = document.createElement("div");
+    column.className = "reward-column";
+
+    const row = document.createElement("div");
+    row.className = "reward-row";
+    row.append(this.buildRewardTitle("THE ARCHIVE SHIFTS — CHOOSE YOUR NEXT ENCOUNTER"));
+
+    this.game.encounterOptions.forEach((enemy, index) => {
+      const firstMove = this.describeFirstMove(enemy);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "encounter-choice";
+      button.setAttribute(
+        "aria-label",
+        `Fight ${enemy.name} next. ${enemy.maxHealth} HP. ${firstMove}.`
+      );
+      const icon = document.createElement("span");
+      icon.className = "encounter-choice-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = enemy.icon;
+      const name = document.createElement("span");
+      name.className = "encounter-choice-name";
+      name.textContent = enemy.name;
+      const desc = document.createElement("span");
+      desc.className = "encounter-choice-desc";
+      desc.textContent = `${enemy.maxHealth} HP — ${firstMove}`;
+      button.append(icon, name, desc);
+      button.addEventListener("click", () => {
+        if (this.game.chooseNextEncounter(index)) {
+          this.render();
+        }
+      });
+      row.append(button);
+    });
+
+    column.append(row);
+    this.elements.hand.append(column);
+  }
+
+  private describeFirstMove(enemy: Enemy): string {
+    const move = enemy.moves[0];
+    if (!move) {
+      return "an unknown first move";
+    }
+    if (move.kind === "attack") {
+      return move.weak > 0
+        ? `opens with ${move.amount} damage and ${move.weak} Weak`
+        : `opens with ${move.amount} damage`;
+    }
+    if (move.kind === "block") {
+      return `opens with ${move.amount} block`;
+    }
+    return `opens with +${move.amount} strength`;
   }
 
   private renderRemovePicker(): void {

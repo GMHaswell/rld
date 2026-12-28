@@ -2,7 +2,7 @@ import { createRewardPool, createStarterDeck, type Card } from "../model/Card.js
 import { createEncounters, type Enemy } from "../model/Enemy.js";
 import { createRelicPool, type Relic, type RelicProcContext, type RelicTrigger } from "../model/Relic.js";
 
-export type GamePhase = "player" | "enemy" | "reward" | "won" | "lost";
+export type GamePhase = "player" | "enemy" | "reward" | "encounter" | "won" | "lost";
 
 export interface Reward {
   cards: Card[];
@@ -36,6 +36,7 @@ export class Game {
   private currentMessage = "A presence stirs in the dark.";
   private currentStatus = "A short journey begins";
   private rewardState: Reward | null = null;
+  private pathOptions: Enemy[] = [];
   private ownedRelics: Relic[] = [];
   private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
 
@@ -132,6 +133,11 @@ export class Game {
     return this.rewardState;
   }
 
+  /** The two encounters the player is currently offered as the next fight. */
+  public get encounterOptions(): readonly Enemy[] {
+    return this.pathOptions;
+  }
+
   public get relics(): readonly Relic[] {
     return this.ownedRelics;
   }
@@ -157,6 +163,7 @@ export class Game {
     this.currentMessage = "A presence stirs in the dark.";
     this.currentStatus = "A short journey begins";
     this.rewardState = null;
+    this.pathOptions = [];
     this.ownedRelics = [];
     this.runStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
     this.drawCards(5);
@@ -457,10 +464,56 @@ export class Game {
     }
 
     this.rewardState = null;
+
+    const first = this.encounters[this.currentEncounter + 1];
+    const second = this.encounters[this.currentEncounter + 2];
+    if (first && second) {
+      this.pathOptions = [first, second];
+      this.currentPhase = "encounter";
+      this.currentStatus = "CHOOSE YOUR PATH";
+      this.currentMessage = "The archive shifts. Choose your next encounter.";
+      return;
+    }
+
+    this.pathOptions = [];
+    this.advanceToNextEncounter();
+  }
+
+  private advanceToNextEncounter(): void {
     this.currentEncounter += 1;
     this.currentMessage = `${this.enemy.name} approaches from the dark.`;
     this.currentStatus = `ENCOUNTER ${String(this.encounterNumber).padStart(2, "0")} OF ${String(this.encounterCount).padStart(2, "0")}`;
     this.beginPlayerTurn();
+  }
+
+  /**
+   * Starts the chosen encounter, moving it to just after the current one in the
+   * queue. The unchosen encounter keeps its place and is fought later, in
+   * order. Returns false when no choice is currently offered.
+   */
+  public chooseNextEncounter(index: number): boolean {
+    if (this.currentPhase !== "encounter") {
+      return false;
+    }
+
+    const candidate = this.pathOptions[index];
+    if (!candidate) {
+      return false;
+    }
+
+    const toIndex = this.currentEncounter + 1;
+    const fromIndex = this.encounters.indexOf(candidate);
+    if (fromIndex === -1) {
+      return false;
+    }
+    if (fromIndex !== toIndex) {
+      this.encounters.splice(fromIndex, 1);
+      this.encounters.splice(toIndex, 0, candidate);
+    }
+
+    this.pathOptions = [];
+    this.advanceToNextEncounter();
+    return true;
   }
 
   private createReward(): Reward {

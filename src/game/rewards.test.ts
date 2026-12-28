@@ -91,6 +91,11 @@ describe("the reward after a victory", () => {
     expect(game.phase).toBe("reward"); // the relic is still out there
 
     game.applyRewardRelic(0);
+    expect(game.phase).toBe("encounter"); // the path must be chosen first
+    expect(game.encounterNumber).toBe(1);
+    expect(game.enemy.health).toBe(0); // the Hollow Knight is still on the stage
+
+    expect(game.chooseNextEncounter(0)).toBe(true);
     expect(game.phase).toBe("player");
     expect(game.encounterNumber).toBe(2);
     expect(game.enemy.health).toBe(36); // the Ash Crawler steps up
@@ -104,6 +109,7 @@ describe("the turn reset", () => {
     winFight(game);
     game.applyRewardCard(0);
     game.applyRewardRelic(0);
+    game.chooseNextEncounter(0);
 
     expect(game.phase).toBe("player");
     expect(game.turn).toBe(2);
@@ -122,6 +128,9 @@ describe("the turn reset", () => {
       }
       game.applyRewardCard(0);
       game.applyRewardRelic(0);
+      if (game.phase === "encounter") {
+        game.chooseNextEncounter(0);
+      }
     }
     expect(game.phase).toBe("won");
     expect(game.status).toBe("JOURNEY COMPLETE");
@@ -201,6 +210,8 @@ describe("casting a card away", () => {
     expect(game.removeCardFromDeck(0)).toBe(true);
     expect(game.phase).toBe("reward");
     game.applyRewardRelic(0);
+    expect(game.phase).toBe("encounter");
+    expect(game.chooseNextEncounter(0)).toBe(true);
     expect(game.phase).toBe("player");
     expect(game.encounterNumber).toBe(2);
   });
@@ -237,6 +248,7 @@ describe("upgrading a card", () => {
     const card = firstCard(game.deckCards);
     expect(game.upgradeCardInDeck(0)).toBe(true);
     game.applyRewardRelic(0);
+    game.chooseNextEncounter(0);
     winFight(game);
     const index = game.deckCards.findIndex(candidate => candidate.id === card.id && candidate.upgraded);
     expect(game.upgradeCardInDeck(index)).toBe(false);
@@ -259,6 +271,7 @@ describe("upgrading a card", () => {
     const strikeIndex = game.deckCards.findIndex(candidate => candidate.id === "strike");
     expect(game.upgradeCardInDeck(strikeIndex)).toBe(true);
     game.applyRewardRelic(0); // the chalice: onAcquire only, no damage interference
+    game.chooseNextEncounter(0);
     game.endTurn(); // the Ash Crawler opens with 6 block
 
     const handIndex = game.hand.findIndex(candidate => candidate.id === "strike" && candidate.upgraded);
@@ -282,6 +295,8 @@ describe("upgrading a card", () => {
     expect(game.upgradeCardInDeck(0)).toBe(true);
     expect(game.phase).toBe("reward");
     game.applyRewardRelic(0);
+    expect(game.phase).toBe("encounter");
+    expect(game.chooseNextEncounter(0)).toBe(true);
     expect(game.phase).toBe("player");
     expect(game.encounterNumber).toBe(2);
   });
