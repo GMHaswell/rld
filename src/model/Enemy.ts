@@ -157,6 +157,14 @@ export class Enemy {
     this.currentHealth = Math.max(0, this.currentHealth - (amount - absorbed));
   }
 
+  /**
+   * Reduces the enemy's health by the specified amount, bypasses block.
+   * @param amount 
+   */
+  public loseHealth(amount: number): void {
+    this.currentHealth = Math.max(0, this.currentHealth - amount);
+  }
+
   public applyWeak(levels: number): void {
     this.weakStacks = Math.min(3, this.weakStacks + levels);
   }
