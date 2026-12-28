@@ -6,6 +6,8 @@ A browser-playable roguelike deckbuilder combat prototype, written in TypeScript
 
 Install dependencies with `npm install`, then start the development server with `npm run dev`. To create a production build, run `npm run build`; the output is written to `dist/`.
 
+Merges to `main` deploy the production build to GitHub Pages at <https://GMHaswell.github.io/rld/>.
+
 ## Play
 
 Play cards by clicking them, then choose **End turn** to let the enemy act and draw a fresh hand. Defeat all seven encounters to finish the run. Defeating a foe resets your turn — full energy, fresh hand — before the next encounter begins; **New run** starts over.
