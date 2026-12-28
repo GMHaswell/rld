@@ -1,0 +1,58 @@
+[
+  {
+    "id": "chalice",
+    "name": "Brass Chalice",
+    "icon": "⚱",
+    "description": "+1 max energy at the start of each turn.",
+    "triggers": ["onAcquire"],
+    "effect": { "kind": "energyLimit", "amount": 1 }
+  },
+  {
+    "id": "mirebloom",
+    "name": "Mirebloom Charm",
+    "icon": "✿",
+    "description": "Heal 10 HP after each victory.",
+    "triggers": ["onEnemyDefeated"],
+    "effect": { "kind": "healAfterVictory", "amount": 10 }
+  },
+  {
+    "id": "pendant",
+    "name": "Iron Pendant",
+    "icon": "❖",
+    "description": "Gain 3 block at the start of each turn.",
+    "triggers": ["onTurnStart"],
+    "effect": { "kind": "blockAtTurnStart", "amount": 3 }
+  },
+  {
+    "id": "vessel",
+    "name": "Hollow Vessel",
+    "icon": "◍",
+    "description": "+10 max health, and heal 10 HP.",
+    "triggers": ["onAcquire"],
+    "effect": { "kind": "maxHealth", "amount": 10 }
+  },
+  {
+    "id": "quill",
+    "name": "Scribe's Quill",
+    "icon": "✎",
+    "description": "Your first skill each turn draws an extra card.",
+    "triggers": ["onCardPlay", "onTurnStart"],
+    "effect": { "kind": "drawOnSkill", "amount": 1 }
+  },
+  {
+    "id": "shard",
+    "name": "Ember Shard",
+    "icon": "◆",
+    "description": "Your attacks deal +2 damage.",
+    "triggers": ["onDamageDealt"],
+    "effect": { "kind": "attackBonus", "amount": 2 }
+  },
+  {
+    "id": "paper_clip",
+    "name": "Paper Clip",
+    "icon": "@",
+    "description": "Whenever you play a card, deal 1 damage to a random enemy.",
+    "triggers": ["onCardPlay"],
+    "effect": { "kind": "damageOnPlay", "amount": 1 }
+  }
+]

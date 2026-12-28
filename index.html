@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#11131b">
+    <title>Ash &amp; Aether — Card Combat</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="wordmark" href="#" aria-label="Ash and Aether home">
+          <span class="wordmark-mark" aria-hidden="true">✦</span>
+          <span>ASH <span class="wordmark-muted">&amp; AETHER</span></span>
+        </a>
+        <div class="run-label"><span class="run-dot"></span> THE SUNKEN ARCHIVE</div>
+        <button class="restart-button" id="restart-button" type="button">↻ <span>New run</span></button>
+      </header>
+
+      <section class="battlefield" aria-label="Battle">
+        <div class="battle-heading">
+          <div>
+            <p class="eyebrow">ENCOUNTER <span id="encounter-count">01</span></p>
+            <h1 id="enemy-name">The Hollow Knight</h1>
+          </div>
+          <p class="turn-label">TURN <span id="turn-count">1</span></p>
+        </div>
+
+        <div class="enemy-stage" id="enemy-stage">
+          <div class="stage-glow" aria-hidden="true"></div>
+          <div class="enemy-figure" id="enemy-figure" aria-hidden="true">♞</div>
+          <div class="enemy-intent" id="enemy-intent" aria-live="polite"></div>
+          <div class="enemy-status" id="enemy-status">
+            <span class="status-chip status-block" id="enemy-block" hidden></span>
+            <span class="status-chip status-strength" id="enemy-strength" hidden></span>
+            <span class="status-chip status-weak" id="enemy-weak" hidden></span>
+          </div>
+          <div class="enemy-health">
+            <div class="health-copy"><span>VITALITY</span><span id="enemy-health-text">30 / 30</span></div>
+            <div class="health-track"><div class="health-fill enemy-health-fill" id="enemy-health-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="combat-divider"><span>✦</span></div>
+        <p class="combat-message" id="combat-message" aria-live="polite">A presence stirs in the dark.</p>
+
+        <section class="run-summary" id="run-summary" hidden aria-live="polite"></section>
+
+        <section class="player-panel" id="player-panel" aria-label="Your status">
+          <div class="player-identity">
+            <div class="player-avatar" aria-hidden="true">✧</div>
+            <div><h2>The Wayfarer</h2><p>ASHEN DUELIST</p></div>
+          </div>
+          <div class="player-stat health-stat">
+            <div class="stat-heading"><span>♥ &nbsp;HEALTH</span><strong id="player-health-text">60 / 60</strong></div>
+            <div class="health-track"><div class="health-fill player-health-fill" id="player-health-fill"></div></div>
+          </div>
+          <div class="player-stat block-stat">
+            <div class="stat-heading"><span>⬟ &nbsp;BLOCK</span><strong id="player-block">0</strong></div>
+            <p>Absorbs incoming damage</p>
+          </div>
+          <div class="player-stat weak-stat" id="player-weak" hidden>
+            <div class="stat-heading"><span>✕ &nbsp;WEAK</span><strong id="player-weak-text">0</strong></div>
+            <p>Attacks deal −2 per stack</p>
+          </div>
+          <div class="energy-stat"><div id="energy-orbs" class="energy-orbs" aria-label="3 energy"></div><span>ENERGY</span></div>
+        </section>
+
+        <div class="relic-row" id="relic-row" aria-label="Relics" hidden></div>
+      </section>
+
+      <section class="hand-section" aria-label="Your hand">
+        <div class="hand-toolbar">
+          <div class="pile-counts">
+            <button class="pile-toggle" id="draw-pile-button" type="button" aria-expanded="false"><b id="draw-count">0</b> DRAW</button>
+            <span class="pile-divider">/</span>
+            <button class="pile-toggle" id="discard-pile-button" type="button" aria-expanded="false"><b id="discard-count">0</b> DISCARD</button>
+          </div>
+          <p id="hand-hint">Choose a card to play</p>
+          <button class="end-turn-button" id="end-turn-button" type="button">End turn <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="pile-panel" id="pile-panel" hidden></div>
+        <div class="hand" id="hand"></div>
+      </section>
+
+      <footer class="game-footer">
+        <span>EVERY CARD HAS A COST. EVERY TURN, A CHOICE.</span>
+        <span id="run-status">A short journey begins</span>
+      </footer>
+    </main>
+  </body>
+</html>

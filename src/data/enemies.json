@@ -1,0 +1,77 @@
+[
+  {
+    "name": "The Hollow Knight",
+    "icon": "♞",
+    "maxHealth": 30,
+    "moves": [
+      { "kind": "attack", "amount": 4 },
+      { "kind": "block", "amount": 4 },
+      { "kind": "attack", "amount": 5 }
+    ]
+  },
+  {
+    "name": "Ash Crawler",
+    "icon": "♝",
+    "maxHealth": 36,
+    "moves": [
+      { "kind": "block", "amount": 6 },
+      { "kind": "attack", "amount": 5 },
+      { "kind": "block", "amount": 6 },
+      { "kind": "attack", "amount": 6 }
+    ]
+  },
+  {
+    "name": "Mirebound Brute",
+    "icon": "♟",
+    "maxHealth": 48,
+    "moves": [
+      { "kind": "attack", "amount": 7 },
+      { "kind": "block", "amount": 5 },
+      { "kind": "attack", "amount": 9 }
+    ]
+  },
+  {
+    "name": "Pale Serpent",
+    "icon": "☤",
+    "maxHealth": 44,
+    "moves": [
+      { "kind": "attack", "amount": 4, "weak": 1 },
+      { "kind": "block", "amount": 4 },
+      { "kind": "attack", "amount": 6, "weak": 1 },
+      { "kind": "attack", "amount": 5 }
+    ]
+  },
+  {
+    "name": "Gloom Warden",
+    "icon": "♚",
+    "maxHealth": 56,
+    "moves": [
+      { "kind": "strength", "amount": 2 },
+      { "kind": "attack", "amount": 6 },
+      { "kind": "strength", "amount": 2 },
+      { "kind": "attack", "amount": 8 }
+    ]
+  },
+  {
+    "name": "Dross Golem",
+    "icon": "♜",
+    "maxHealth": 70,
+    "moves": [
+      { "kind": "block", "amount": 8 },
+      { "kind": "attack", "amount": 9 },
+      { "kind": "block", "amount": 8 },
+      { "kind": "attack", "amount": 10 }
+    ]
+  },
+  {
+    "name": "The Inkbound Queen",
+    "icon": "♛",
+    "maxHealth": 72,
+    "moves": [
+      { "kind": "attack", "amount": 8 },
+      { "kind": "strength", "amount": 2 },
+      { "kind": "attack", "amount": 9 },
+      { "kind": "attack", "amount": 7, "weak": 1 }
+    ]
+  }
+]

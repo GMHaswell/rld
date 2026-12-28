@@ -1,0 +1,469 @@
+import type { Game } from "../game/Game.js";
+import type { Card } from "../model/Card.js";
+
+interface GameElements {
+  encounterCount: HTMLSpanElement;
+  enemyStage: HTMLDivElement;
+  enemyName: HTMLHeadingElement;
+  enemyFigure: HTMLDivElement;
+  enemyIntent: HTMLDivElement;
+  enemyBlock: HTMLSpanElement;
+  enemyStrength: HTMLSpanElement;
+  enemyWeak: HTMLSpanElement;
+  enemyHealthText: HTMLSpanElement;
+  enemyHealthFill: HTMLDivElement;
+  turnCount: HTMLSpanElement;
+  combatMessage: HTMLParagraphElement;
+  runSummary: HTMLElement;
+  playerPanel: HTMLElement;
+  playerHealthText: HTMLElement;
+  playerHealthFill: HTMLDivElement;
+  playerBlock: HTMLElement;
+  playerWeak: HTMLElement;
+  playerWeakText: HTMLElement;
+  energyOrbs: HTMLDivElement;
+  relicRow: HTMLDivElement;
+  drawPileButton: HTMLButtonElement;
+  drawCount: HTMLElement;
+  discardPileButton: HTMLButtonElement;
+  discardCount: HTMLElement;
+  pilePanel: HTMLDivElement;
+  handHint: HTMLParagraphElement;
+  hand: HTMLDivElement;
+  endTurnButton: HTMLButtonElement;
+  restartButton: HTMLButtonElement;
+  runStatus: HTMLElement;
+}
+
+type PileName = "draw" | "discard";
+
+function requireElement<T extends HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector);
+  if (!element) {
+    throw new Error(`Required game element not found: ${selector}`);
+  }
+  return element;
+}
+
+export class GameView {
+  private readonly elements: GameElements = {
+    encounterCount: requireElement<HTMLSpanElement>("#encounter-count"),
+    enemyStage: requireElement<HTMLDivElement>("#enemy-stage"),
+    enemyName: requireElement<HTMLHeadingElement>("#enemy-name"),
+    enemyFigure: requireElement<HTMLDivElement>("#enemy-figure"),
+    enemyIntent: requireElement<HTMLDivElement>("#enemy-intent"),
+    enemyBlock: requireElement<HTMLSpanElement>("#enemy-block"),
+    enemyStrength: requireElement<HTMLSpanElement>("#enemy-strength"),
+    enemyWeak: requireElement<HTMLSpanElement>("#enemy-weak"),
+    enemyHealthText: requireElement<HTMLSpanElement>("#enemy-health-text"),
+    enemyHealthFill: requireElement<HTMLDivElement>("#enemy-health-fill"),
+    turnCount: requireElement<HTMLSpanElement>("#turn-count"),
+    combatMessage: requireElement<HTMLParagraphElement>("#combat-message"),
+    runSummary: requireElement<HTMLElement>("#run-summary"),
+    playerPanel: requireElement<HTMLElement>("#player-panel"),
+    playerHealthText: requireElement<HTMLElement>("#player-health-text"),
+    playerHealthFill: requireElement<HTMLDivElement>("#player-health-fill"),
+    playerBlock: requireElement<HTMLElement>("#player-block"),
+    playerWeak: requireElement<HTMLElement>("#player-weak"),
+    playerWeakText: requireElement<HTMLElement>("#player-weak-text"),
+    energyOrbs: requireElement<HTMLDivElement>("#energy-orbs"),
+    relicRow: requireElement<HTMLDivElement>("#relic-row"),
+    drawPileButton: requireElement<HTMLButtonElement>("#draw-pile-button"),
+    drawCount: requireElement<HTMLElement>("#draw-count"),
+    discardPileButton: requireElement<HTMLButtonElement>("#discard-pile-button"),
+    discardCount: requireElement<HTMLElement>("#discard-count"),
+    pilePanel: requireElement<HTMLDivElement>("#pile-panel"),
+    handHint: requireElement<HTMLParagraphElement>("#hand-hint"),
+    hand: requireElement<HTMLDivElement>("#hand"),
+    endTurnButton: requireElement<HTMLButtonElement>("#end-turn-button"),
+    restartButton: requireElement<HTMLButtonElement>("#restart-button"),
+    runStatus: requireElement<HTMLElement>("#run-status")
+  };
+
+  private openPile: PileName | null = null;
+
+  public constructor(private readonly game: Game) {
+    this.elements.endTurnButton.addEventListener("click", () => {
+      const healthBefore = this.game.health;
+      if (this.game.endTurn()) {
+        this.playHitFeedback(0, healthBefore - this.game.health);
+        this.render();
+      }
+    });
+    this.elements.restartButton.addEventListener("click", () => {
+      this.openPile = null;
+      this.game.startNewRun();
+      this.render();
+    });
+    this.elements.drawPileButton.addEventListener("click", () => {
+      this.openPile = this.openPile === "draw" ? null : "draw";
+      this.renderPile();
+    });
+    this.elements.discardPileButton.addEventListener("click", () => {
+      this.openPile = this.openPile === "discard" ? null : "discard";
+      this.renderPile();
+    });
+    this.render();
+  }
+
+  private render(): void {
+    const enemy = this.game.enemy;
+    const gameOver = this.game.phase === "won" || this.game.phase === "lost";
+    this.elements.encounterCount.textContent = String(this.game.encounterNumber).padStart(2, "0");
+    this.elements.enemyName.textContent = enemy.name;
+    this.elements.enemyFigure.textContent = enemy.icon;
+    this.elements.enemyHealthText.textContent = `${enemy.health} / ${enemy.maxHealth}`;
+    this.elements.enemyHealthFill.style.width = `${(enemy.health / enemy.maxHealth) * 100}%`;
+    const move = enemy.nextMove;
+    this.elements.enemyIntent.replaceChildren();
+    let intentIcon: string;
+    let intentDetail: string;
+    if (move.kind === "attack") {
+      intentIcon = "⚔";
+      intentDetail = move.weak > 0
+        ? `${enemy.damageForMove(move)} damage, ${move.weak} Weak`
+        : `${enemy.damageForMove(move)} damage`;
+    } else if (move.kind === "block") {
+      intentIcon = "⬟";
+      intentDetail = `gains ${move.amount} block`;
+    } else {
+      intentIcon = "▲";
+      intentDetail = `gains ${move.amount} strength`;
+    }
+    this.elements.enemyIntent.append(document.createTextNode(`${intentIcon}  INTENDS`));
+    const intentStrong = document.createElement("strong");
+    intentStrong.textContent = intentDetail;
+    this.elements.enemyIntent.append(intentStrong);
+    this.elements.enemyIntent.hidden = gameOver;
+    this.elements.enemyBlock.hidden = enemy.block === 0 || gameOver;
+    this.elements.enemyBlock.textContent = `⬟ ${enemy.block} BLOCK`;
+    this.elements.enemyStrength.hidden = enemy.strength === 0 || gameOver;
+    this.elements.enemyStrength.textContent = `▲ ${enemy.strength} STR`;
+    this.elements.enemyWeak.hidden = enemy.weakLevels === 0 || gameOver;
+    this.elements.enemyWeak.textContent = `WEAK −${enemy.weakLevels * 2} DMG`;
+    this.elements.turnCount.textContent = String(this.game.turn);
+    this.elements.combatMessage.textContent = this.game.message;
+    this.renderSummary();
+    this.elements.playerHealthText.textContent = `${this.game.health} / ${this.game.maxHealth}`;
+    this.elements.playerHealthFill.style.width = `${(this.game.health / this.game.maxHealth) * 100}%`;
+    this.elements.playerBlock.textContent = String(this.game.block);
+    const playerWeak = this.game.playerWeak;
+    this.elements.playerWeak.hidden = playerWeak === 0;
+    this.elements.playerWeakText.textContent = `×${playerWeak} (−${playerWeak * 2} dmg)`;
+    this.renderEnergy();
+    this.renderRelics();
+    this.renderPile();
+    this.elements.handHint.textContent = this.game.phase === "player"
+      ? "Choose a card to play"
+      : this.game.phase === "reward"
+        ? "Claim a card, then a relic — or rest"
+        : "Combat is over";
+    this.elements.endTurnButton.disabled = this.game.phase !== "player";
+    if (gameOver) {
+      this.elements.endTurnButton.textContent = "Run over";
+    } else {
+      const arrow = document.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      this.elements.endTurnButton.replaceChildren(document.createTextNode("End turn "), arrow);
+    }
+    this.elements.runStatus.textContent = this.game.status;
+    this.renderHand();
+  }
+
+  private renderEnergy(): void {
+    this.elements.energyOrbs.replaceChildren();
+    for (let index = 0; index < this.game.energyLimit; index += 1) {
+      const orb = document.createElement("span");
+      orb.className = `energy-orb${index >= this.game.currentEnergy ? " spent" : ""}`;
+      orb.setAttribute("aria-hidden", "true");
+      this.elements.energyOrbs.append(orb);
+    }
+    this.elements.energyOrbs.setAttribute(
+      "aria-label",
+      `${this.game.currentEnergy} of ${this.game.energyLimit} energy`
+    );
+  }
+
+  private renderRelics(): void {
+    const row = this.elements.relicRow;
+    row.replaceChildren();
+    for (const relic of this.game.relics) {
+      const chip = document.createElement("span");
+      chip.className = "relic-chip";
+      chip.title = relic.description;
+      chip.setAttribute("aria-label", `${relic.name}. ${relic.description}`);
+      const icon = document.createElement("span");
+      icon.className = "relic-chip-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = relic.icon;
+      chip.append(icon, document.createTextNode(relic.name));
+      row.append(chip);
+    }
+    row.hidden = this.game.relics.length === 0;
+  }
+
+  private renderPile(): void {
+    const { drawPileButton, discardPileButton, drawCount, discardCount, pilePanel } = this.elements;
+    drawCount.textContent = String(this.game.drawPileCount);
+    discardCount.textContent = String(this.game.discardPileCount);
+    drawPileButton.setAttribute("aria-expanded", String(this.openPile === "draw"));
+    discardPileButton.setAttribute("aria-expanded", String(this.openPile === "discard"));
+
+    pilePanel.replaceChildren();
+    if (this.openPile === null) {
+      pilePanel.hidden = true;
+      return;
+    }
+
+    const pile = this.openPile === "draw" ? this.game.drawPile : this.game.discardPile;
+    pilePanel.hidden = false;
+    const title = document.createElement("p");
+    title.className = "pile-title";
+    title.textContent = `YOUR DECK — ${this.game.deckCount} CARDS, ${pile.length} IN THE ${this.openPile.toUpperCase()} PILE`;
+    pilePanel.append(title);
+
+    const list = document.createElement("div");
+    list.className = "pile-list";
+    for (const card of pile) {
+      const chip = document.createElement("span");
+      chip.className = `pile-chip ${card.type}`;
+      chip.title = card.description;
+      const icon = document.createElement("span");
+      icon.className = "pile-chip-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = card.icon;
+      chip.append(icon, document.createTextNode(card.name));
+      list.append(chip);
+    }
+    if (pile.length === 0) {
+      const empty = document.createElement("span");
+      empty.className = "pile-empty";
+      empty.textContent = "This pile is empty.";
+      list.append(empty);
+    }
+    pilePanel.append(list);
+  }
+
+  private renderSummary(): void {
+    const summary = this.elements.runSummary;
+    const gameOver = this.game.phase === "won" || this.game.phase === "lost";
+    if (!gameOver) {
+      summary.hidden = true;
+      summary.replaceChildren();
+      return;
+    }
+
+    summary.hidden = false;
+    summary.replaceChildren();
+    const title = document.createElement("p");
+    title.className = "summary-title";
+    title.textContent = this.game.status;
+    summary.append(title);
+
+    this.appendSummaryRow(summary, "TURN", String(this.game.turn));
+    this.appendSummaryRow(summary, "ENCOUNTER", `${this.game.encounterNumber} OF ${this.game.encounterCount}`);
+    this.appendSummaryRow(summary, "DAMAGE DEALT", String(this.game.stats.damageDealt));
+    this.appendSummaryRow(summary, "DAMAGE TAKEN", String(this.game.stats.damageTaken));
+    this.appendSummaryRow(summary, "CARDS PLAYED", String(this.game.stats.cardsPlayed));
+    const relicNames = this.game.relics.length > 0
+      ? this.game.relics.map(relic => relic.name).join(" · ")
+      : "—";
+    this.appendSummaryRow(summary, "RELICS", relicNames);
+  }
+
+  private appendSummaryRow(summary: HTMLElement, key: string, value: string): void {
+    const row = document.createElement("div");
+    row.className = "summary-row";
+    const keySpan = document.createElement("span");
+    keySpan.className = "summary-key";
+    keySpan.textContent = key;
+    const valueSpan = document.createElement("span");
+    valueSpan.className = "summary-value";
+    valueSpan.textContent = value;
+    row.append(keySpan, valueSpan);
+    summary.append(row);
+  }
+
+  private renderHand(): void {
+    this.elements.hand.replaceChildren();
+    if (this.game.phase === "reward") {
+      this.renderReward();
+      return;
+    }
+
+    this.game.hand.forEach((card, index) => {
+      const button = this.buildCardButton(card, this.game.currentEnergy < card.cost);
+      button.addEventListener("click", () => {
+        const enemyHealthBefore = this.game.enemy.health;
+        const playerHealthBefore = this.game.health;
+        if (this.game.playCard(index)) {
+          this.playHitFeedback(
+            enemyHealthBefore - this.game.enemy.health,
+            playerHealthBefore - this.game.health
+          );
+          this.render();
+        }
+      });
+      this.elements.hand.append(button);
+    });
+
+    if (this.game.hand.length === 0) {
+      const emptyHand = document.createElement("p");
+      emptyHand.className = "empty-hand";
+      emptyHand.textContent = this.game.phase === "player"
+        ? "Your hand is empty. End your turn to draw."
+        : "The turn is over.";
+      this.elements.hand.append(emptyHand);
+    }
+  }
+
+  private renderReward(): void {
+    const reward = this.game.reward;
+    if (!reward) {
+      const empty = document.createElement("p");
+      empty.className = "empty-hand";
+      empty.textContent = "The spoils are spent.";
+      this.elements.hand.append(empty);
+      return;
+    }
+
+    const column = document.createElement("div");
+    column.className = "reward-column";
+
+    const cardRow = document.createElement("div");
+    cardRow.className = "reward-row";
+    cardRow.append(this.buildRewardTitle("THE FOE IS BROKEN — TAKE A CARD, OR REST"));
+    reward.cards.forEach((card, index) => {
+      const button = this.buildCardButton(card, reward.pickedCard);
+      button.addEventListener("click", () => {
+        if (this.game.applyRewardCard(index)) {
+          this.render();
+        }
+      });
+      cardRow.append(button);
+    });
+
+    const restButton = document.createElement("button");
+    restButton.type = "button";
+    restButton.className = "rest-option";
+    restButton.disabled = reward.pickedCard || this.game.health >= this.game.maxHealth;
+    restButton.setAttribute("aria-label", "Rest at the fight: recover 12 HP instead of taking a card.");
+    const restIcon = document.createElement("span");
+    restIcon.className = "rest-icon";
+    restIcon.setAttribute("aria-hidden", "true");
+    restIcon.textContent = "♨";
+    const restName = document.createElement("span");
+    restName.className = "rest-name";
+    restName.textContent = "Rest at the fight";
+    const restDesc = document.createElement("span");
+    restDesc.className = "rest-desc";
+    const restHeal = document.createElement("strong");
+    restHeal.textContent = "12 HP";
+    restDesc.append(document.createTextNode("Recover "), restHeal, document.createTextNode(" instead of taking a card."));
+    restButton.append(restIcon, restName, restDesc);
+    restButton.addEventListener("click", () => {
+      const healthBefore = this.game.health;
+      if (this.game.restAtFight()) {
+        this.playHitFeedback(0, this.game.health - healthBefore);
+        this.render();
+      }
+    });
+    cardRow.append(restButton);
+
+    const relicRow = document.createElement("div");
+    relicRow.className = "reward-row";
+    relicRow.append(this.buildRewardTitle("THE ARCHIVE OFFERS — TAKE A RELIC"));
+    reward.relics.forEach((relic, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "relic-offer";
+      button.disabled = reward.pickedRelic;
+      button.setAttribute("aria-label", `${relic.name}. ${relic.description}`);
+      const iconSpan = document.createElement("span");
+      iconSpan.className = "relic-offer-icon";
+      iconSpan.setAttribute("aria-hidden", "true");
+      iconSpan.textContent = relic.icon;
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "relic-offer-name";
+      nameSpan.textContent = relic.name;
+      const descSpan = document.createElement("span");
+      descSpan.className = "relic-offer-desc";
+      descSpan.textContent = relic.description;
+      button.append(iconSpan, nameSpan, descSpan);
+      button.addEventListener("click", () => {
+        if (this.game.applyRewardRelic(index)) {
+          this.render();
+        }
+      });
+      relicRow.append(button);
+    });
+
+    column.append(cardRow, relicRow);
+    this.elements.hand.append(column);
+  }
+
+  private buildRewardTitle(text: string): HTMLParagraphElement {
+    const title = document.createElement("p");
+    title.className = "reward-title";
+    title.textContent = text;
+    return title;
+  }
+
+  private buildCardButton(card: Card, disabled: boolean): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `playing-card ${card.type}`;
+    button.disabled = disabled;
+    button.setAttribute("aria-label", `${card.name}, costs ${card.cost} energy. ${card.description}`);
+
+    const cost = document.createElement("span");
+    cost.className = "card-cost";
+    cost.textContent = String(card.cost);
+    const title = document.createElement("span");
+    title.className = "card-title";
+    title.textContent = card.name;
+    const art = document.createElement("span");
+    art.className = "card-art";
+    art.setAttribute("aria-hidden", "true");
+    art.textContent = card.icon;
+    const description = document.createElement("span");
+    description.className = "card-description";
+    description.textContent = card.description;
+    button.append(cost, title, art, description);
+    return button;
+  }
+
+  private playHitFeedback(enemyDamage: number, playerDelta: number): void {
+    if (enemyDamage > 0) {
+      this.spawnFloat(this.elements.enemyStage, `−${enemyDamage}`, "");
+      this.pulse(this.elements.enemyFigure);
+    }
+    if (playerDelta < 0) {
+      this.spawnFloat(this.elements.playerPanel, `−${-playerDelta}`, "player");
+      this.pulse(this.elements.playerPanel);
+    } else if (playerDelta > 0) {
+      this.spawnFloat(this.elements.playerPanel, `+${playerDelta}`, "player");
+    }
+  }
+
+  private spawnFloat(container: HTMLElement, text: string, extraClass: string): void {
+    const float = document.createElement("span");
+    float.className = `float-dmg${extraClass ? ` ${extraClass}` : ""}`;
+    float.setAttribute("aria-hidden", "true");
+    float.textContent = text;
+    container.append(float);
+    window.setTimeout(() => {
+      float.remove();
+    }, 1000);
+  }
+
+  private pulse(element: HTMLElement): void {
+    element.classList.remove("hit");
+    void element.offsetWidth;
+    element.classList.add("hit");
+    window.setTimeout(() => {
+      element.classList.remove("hit");
+    }, 400);
+  }
+}
