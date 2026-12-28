@@ -40,7 +40,7 @@ describe("a fresh run", () => {
     expect(game.deckCount).toBe(11);
     expect(game.relics).toHaveLength(0);
     expect(game.reward).toBeNull();
-    expect(game.stats).toEqual({ damageDealt: 0, damageTaken: 0, cardsPlayed: 0 });
+    expect(game.stats).toEqual({ damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0 });
   });
 });
 
