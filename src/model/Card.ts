@@ -18,10 +18,6 @@ type CardEffectKind = CardEffect["kind"];
 
 type CardUpgrade = Partial<Record<CardEffectKind, number>>;
 
-type CardEffectKind = CardEffect["kind"];
-
-type CardUpgrade = Partial<Record<CardEffectKind, number>>;
-
 interface CardDefinition {
   id: string;
   name: string;
