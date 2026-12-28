@@ -4,7 +4,7 @@ A browser-playable roguelike deckbuilder combat prototype, written in TypeScript
 
 ## Run
 
-Install dependencies with `npm install`, then start the development server with `npm run dev`. To create a production build, run `npm run build`; the output is written to `dist/`.
+Install dependencies with `npm install`, then start the development server with `npm run dev`. Run `npm run lint` to check JavaScript/TypeScript, JSON data, and CSS. To create a production build, run `npm run build`; the output is written to `dist/`.
 
 Merges to `main` deploy the production build to GitHub Pages at <https://GMHaswell.github.io/rld/>.
 

@@ -158,7 +158,6 @@ h1, h2, p { margin-top: 0; }
 .health-stat { grid-column: 2; }
 .block-stat { grid-column: 3; }
 .weak-stat { grid-column: 4; }
-.energy-stat { grid-column: 5; }
 .player-avatar { display: grid; width: 39px; height: 39px; place-items: center; border: 1px solid rgba(228, 186, 114, 0.3); border-radius: 50%; color: var(--gold); background: rgba(228, 186, 114, 0.08); font-size: 22px; }
 .player-identity h2 { margin: 0 0 3px; font: 600 14px "Playfair Display", Georgia, serif; }
 .player-identity p { margin: 0; color: var(--muted); font-size: 8px; }
@@ -169,7 +168,7 @@ h1, h2, p { margin-top: 0; }
 .block-stat p { margin: 7px 0 0; color: var(--muted); font-size: 10px; }
 .weak-stat .stat-heading span { color: #9ed3d2; }
 .weak-stat p { margin: 7px 0 0; color: var(--muted); font-size: 10px; }
-.energy-stat { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.energy-stat { grid-column: 5; display: flex; flex-direction: column; align-items: center; gap: 7px; }
 .energy-stat > span { color: var(--muted); font-size: 8px; }
 .energy-orbs { display: flex; gap: 5px; }
 .energy-orb { width: 12px; height: 12px; border: 1px solid #699aab; border-radius: 50%; background: #397d8d; box-shadow: 0 0 8px rgba(80, 168, 181, 0.38); }
