@@ -213,3 +213,76 @@ describe("casting a card away", () => {
     expect(game.stats.cardsRemoved).toBe(1);
   });
 });
+
+describe("upgrading a card", () => {
+  it("forges the chosen card in place", () => {
+    const game = newGame();
+    winFight(game);
+    const deckBefore = game.deckCount;
+    const card = firstCard(game.deckCards);
+    expect(game.upgradeCardInDeck(0)).toBe(true);
+    expect(game.reward?.pickedCard).toBe(true);
+    expect(game.stats.cardsUpgraded).toBe(1);
+    expect(game.deckCount).toBe(deckBefore); // the deck keeps its shape
+    expect(game.deckCards.includes(card)).toBe(false); // the old instance is gone
+    const forged = firstCard(game.deckCards);
+    expect(forged.upgraded).toBe(true);
+    expect(forged.id).toBe(card.id);
+    expect(game.applyRewardCard(0)).toBe(false); // the card slot is spent
+  });
+
+  it("upgrades a card only once", () => {
+    const game = newGame();
+    winFight(game);
+    const card = firstCard(game.deckCards);
+    expect(game.upgradeCardInDeck(0)).toBe(true);
+    game.applyRewardRelic(0);
+    winFight(game);
+    const index = game.deckCards.findIndex(candidate => candidate.id === card.id && candidate.upgraded);
+    expect(game.upgradeCardInDeck(index)).toBe(false);
+    expect(game.reward?.pickedCard).toBe(false); // nothing was consumed this time
+    expect(game.stats.cardsUpgraded).toBe(1);
+  });
+
+  it("shows the boosted numbers on the forged card", () => {
+    const game = newGame();
+    winFight(game);
+    const strikeIndex = game.deckCards.findIndex(candidate => candidate.id === "strike");
+    expect(game.upgradeCardInDeck(strikeIndex)).toBe(true);
+    const forged = game.deckCards.find(candidate => candidate.id === "strike" && candidate.upgraded);
+    expect(forged?.description).toBe("Deal 8 damage.");
+  });
+
+  it("forged cards deal their boosted damage in combat", () => {
+    const game = newGame();
+    winFight(game);
+    const strikeIndex = game.deckCards.findIndex(candidate => candidate.id === "strike");
+    expect(game.upgradeCardInDeck(strikeIndex)).toBe(true);
+    game.applyRewardRelic(0); // the chalice: onAcquire only, no damage interference
+    game.endTurn(); // the Ash Crawler opens with 6 block
+
+    const handIndex = game.hand.findIndex(candidate => candidate.id === "strike" && candidate.upgraded);
+    expect(handIndex).toBe(0);
+    const damageBefore = game.stats.damageDealt; // winFight's 9999 already counts
+    expect(game.playCard(0)).toBe(true);
+    expect(game.stats.damageDealt).toBe(damageBefore + 8); // the forged value, not the base 6
+    expect(game.enemy.health).toBe(34); // 36 - (8 - 6 block)
+  });
+
+  it("rejects an out-of-range index without consuming the card slot", () => {
+    const game = newGame();
+    winFight(game);
+    expect(game.upgradeCardInDeck(999)).toBe(false);
+    expect(game.reward?.pickedCard).toBe(false);
+  });
+
+  it("advances the run once the relic is also claimed", () => {
+    const game = newGame();
+    winFight(game);
+    expect(game.upgradeCardInDeck(0)).toBe(true);
+    expect(game.phase).toBe("reward");
+    game.applyRewardRelic(0);
+    expect(game.phase).toBe("player");
+    expect(game.encounterNumber).toBe(2);
+  });
+});

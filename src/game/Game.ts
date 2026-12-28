@@ -16,6 +16,7 @@ export interface RunStats {
   damageTaken: number;
   cardsPlayed: number;
   cardsRemoved: number;
+  cardsUpgraded: number;
 }
 
 export class Game {
@@ -36,7 +37,7 @@ export class Game {
   private currentStatus = "A short journey begins";
   private rewardState: Reward | null = null;
   private ownedRelics: Relic[] = [];
-  private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0 };
+  private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
 
   public constructor() {
     this.startNewRun();
@@ -157,7 +158,7 @@ export class Game {
     this.currentStatus = "A short journey begins";
     this.rewardState = null;
     this.ownedRelics = [];
-    this.runStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0 };
+    this.runStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
     this.drawCards(5);
   }
 
@@ -399,6 +400,35 @@ export class Game {
     const index = pile.indexOf(card);
     if (index !== -1) {
       pile.splice(index, 1);
+    }
+  }
+
+  public upgradeCardInDeck(deckIndex: number): boolean {
+    const reward = this.rewardState;
+    if (!reward || reward.pickedCard) {
+      return false;
+    }
+
+    const card = this.deckCards[deckIndex];
+    if (!card || card.upgraded) {
+      return false;
+    }
+
+    const upgraded = card.upgradedCopy();
+    this.replaceInPile(this.drawStack, card, upgraded);
+    this.replaceInPile(this.handCards, card, upgraded);
+    this.replaceInPile(this.discardStack, card, upgraded);
+    reward.pickedCard = true;
+    this.runStats.cardsUpgraded += 1;
+    this.currentMessage = `You forge ${card.name} anew. Its power grows.`;
+    this.finishRewardIfReady();
+    return true;
+  }
+
+  private replaceInPile(pile: Card[], oldCard: Card, newCard: Card): void {
+    const index = pile.indexOf(oldCard);
+    if (index !== -1) {
+      pile[index] = newCard;
     }
   }
 
