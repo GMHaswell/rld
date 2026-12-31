@@ -1,6 +1,7 @@
 import { createRewardPool, createStarterDeck, type Card } from "../model/Card.js";
 import { createEncounters, type Difficulty, type Enemy } from "../model/Enemy.js";
-import { createRelicPool, type Relic, type RelicProcContext, type RelicTrigger } from "../model/Relic.js";
+import { createRelicPool, type Relic } from "../model/Relic.js";
+import { GameEventDispatcher } from "./GameEventDispatcher.js";
 
 export type GamePhase = "player" | "enemy" | "reward" | "encounter" | "won" | "lost";
 
@@ -40,6 +41,7 @@ export class Game {
   private rewardState: Reward | null = null;
   private pathOptions: Enemy[] = [];
   private ownedRelics: Relic[] = [];
+  private readonly eventDispatcher = new GameEventDispatcher();
   private runStats: RunStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
 
   public constructor(difficulty: Difficulty = "normal") {
@@ -177,6 +179,7 @@ export class Game {
     this.rewardState = null;
     this.pathOptions = [];
     this.ownedRelics = [];
+    this.eventDispatcher.clear();
     this.runStats = { damageDealt: 0, damageTaken: 0, cardsPlayed: 0, cardsRemoved: 0, cardsUpgraded: 0 };
     this.drawCards(5);
   }
@@ -197,7 +200,7 @@ export class Game {
     this.discardStack.push(card);
     this.runStats.cardsPlayed += 1;
 
-    const notes = this.fireRelicTrigger("onCardPlay", { card });
+    const notes = this.eventDispatcher.dispatch("onCardPlay", { card });
     for (const note of notes) {
       cardMessage += ` ${note}`;
     }
@@ -272,9 +275,9 @@ export class Game {
   /** Applies an attack's damage, including relic bonuses. Returns the damage actually dealt. */
   public damageEnemy(baseAmount: number): number {
     const weakPenalty = this.playerWeakStacks * 2;
-    const context: RelicProcContext = { amount: baseAmount + this.strengthPoints };
-    this.fireRelicTrigger("onDamageDealt", context);
-    const amount = Math.max(0, (context.amount ?? baseAmount) - weakPenalty);
+    const context = { amount: baseAmount + this.strengthPoints };
+    this.eventDispatcher.dispatch("onDamageDealt", context);
+    const amount = Math.max(0, context.amount - weakPenalty);
     this.enemy.takeDamage(amount);
     this.runStats.damageDealt += amount;
     if (this.enemy.isDefeated && this.currentPhase === "player") {
@@ -345,34 +348,17 @@ export class Game {
 
   public registerRelic(relic: Relic): void {
     this.ownedRelics.push(relic);
+    relic.subscribe(this.eventDispatcher, this);
   }
 
   public hasRelic(id: string): boolean {
     return this.ownedRelics.some(relic => relic.id === id);
   }
 
-  /**
-   * Procs every owned relic that listens to `trigger`, in the order the
-   * relics were acquired. Returns the message fragments the relics produced.
-   */
-  private fireRelicTrigger(trigger: RelicTrigger, context: RelicProcContext = {}): string[] {
-    const notes: string[] = [];
-    for (const relic of this.ownedRelics) {
-      if (!relic.hasTrigger(trigger)) {
-        continue;
-      }
-      const note = relic.proc(trigger, this, context);
-      if (note) {
-        notes.push(note);
-      }
-    }
-    return notes;
-  }
-
   /** Installs a claimed relic and fires its one-time `onAcquire` effect. */
   private installRelic(relic: Relic): void {
     this.registerRelic(relic);
-    relic.proc("onAcquire", this, {});
+    this.eventDispatcher.dispatch("onAcquire", { relic });
   }
 
   public increaseEnergyLimit(amount: number): void {
@@ -515,6 +501,7 @@ export class Game {
   }
 
   private advanceToNextEncounter(): void {
+    this.discardHand();
     this.currentEncounter += 1;
     this.currentMessage = `${this.enemy.name} approaches from the dark.`;
     this.currentStatus = `ENCOUNTER ${String(this.encounterNumber).padStart(2, "0")} OF ${String(this.encounterCount).padStart(2, "0")}`;
@@ -578,7 +565,7 @@ export class Game {
     this.currentPhase = "reward";
     this.currentStatus = "CLAIM YOUR REWARDS";
 
-    const notes = this.fireRelicTrigger("onEnemyDefeated");
+    const notes = this.eventDispatcher.dispatch("onEnemyDefeated", undefined);
     this.currentMessage = notes.length > 0
       ? `${defeatedName} falls. ${notes.join(" ")}`
       : `${defeatedName} falls. Claim your rewards before the next foe finds you.`;
@@ -588,8 +575,7 @@ export class Game {
     this.turnNumber += 1;
     this.playerBlock = 0;
     this.energy = this.maxEnergy;
-    this.fireRelicTrigger("onTurnStart");
-    this.discardHand();
+    this.eventDispatcher.dispatch("onTurnStart", undefined);
     this.drawCards(5);
     this.currentPhase = "player";
   }
