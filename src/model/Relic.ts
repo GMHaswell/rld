@@ -1,5 +1,6 @@
 import relicData from "../data/relics.json";
 import type { Game } from "../game/Game.js";
+import { GAME_EVENTS, type GameEvent, type GameEventDispatcher } from "../game/GameEventDispatcher.js";
 import type { Card } from "./Card.js";
 
 export type RelicEffectKind =
@@ -9,23 +10,11 @@ export type RelicEffectKind =
   | "maxHealth"
   | "drawOnSkill"
   | "attackBonus"
-  | "damageOnPlay";
+  | "damageOnPlay"
+  | "drawAtTurnStart";
 
 /** The game moments at which a relic effect can proc. */
-export type RelicTrigger =
-  | "onAcquire"
-  | "onTurnStart"
-  | "onCardPlay"
-  | "onEnemyDefeated"
-  | "onDamageDealt";
-
-const RELIC_TRIGGERS: readonly RelicTrigger[] = [
-  "onAcquire",
-  "onTurnStart",
-  "onCardPlay",
-  "onEnemyDefeated",
-  "onDamageDealt"
-];
+export type RelicTrigger = GameEvent;
 
 export interface RelicEffect {
   kind: RelicEffectKind;
@@ -68,11 +57,12 @@ function isRelicEffectKind(value: string): value is RelicEffectKind {
     || value === "maxHealth"
     || value === "drawOnSkill"
     || value === "attackBonus"
-    || value === "damageOnPlay";
+    || value === "damageOnPlay"
+    || value === "drawAtTurnStart";
 }
 
 function isRelicTrigger(value: string): value is RelicTrigger {
-  return (RELIC_TRIGGERS as readonly string[]).includes(value);
+  return (GAME_EVENTS as readonly string[]).includes(value);
 }
 
 function parseRelicDefinition(value: unknown, index: number): RelicDefinition {
@@ -158,6 +148,34 @@ export class Relic {
     return this.triggers.includes(trigger);
   }
 
+  public subscribe(dispatcher: GameEventDispatcher, game: Game): () => void {
+    const unsubscribe = this.triggers.map(trigger => {
+      switch (trigger) {
+        case "onAcquire":
+          return dispatcher.subscribe(trigger, ({ relic }) =>
+            relic === this ? this.proc(trigger, game, {}) : null
+          );
+        case "onTurnStart":
+        case "onEnemyDefeated":
+          return dispatcher.subscribe(trigger, () => this.proc(trigger, game, {}));
+        case "onCardPlay":
+          return dispatcher.subscribe(trigger, ({ card }) =>
+            this.proc(trigger, game, { card })
+          );
+        case "onDamageDealt":
+          return dispatcher.subscribe(trigger, context =>
+            this.proc(trigger, game, context)
+          );
+      }
+    });
+
+    return () => {
+      for (const unsubscribeOne of unsubscribe) {
+        unsubscribeOne();
+      }
+    };
+  }
+
   /**
    * Procs this relic's effect for the given trigger. Returns a short message
    * fragment for the game to show, or null when there is nothing to say.
@@ -205,6 +223,10 @@ export class Relic {
       case "damageOnPlay": {
         game.directDamageEnemy(this.effect.amount);
         return `${this.name} deals ${this.effect.amount} damage.`;
+      }
+      case "drawAtTurnStart": {
+        game.drawCards(this.effect.amount);
+        return `${this.name} draws ${this.effect.amount} card${this.effect.amount > 1 ? "s" : ""}.`;
       }
     }
   }

@@ -54,5 +54,13 @@
     "description": "Whenever you play a card, the enemy loses 1 HP.",
     "triggers": ["onCardPlay"],
     "effect": { "kind": "damageOnPlay", "amount": 1 }
+  },
+  {
+    "id": "arena_bracer",
+    "name": "Arena Bracer",
+    "icon": "❖",
+    "description": "Draw 1 card at the start of each turn.",
+    "triggers": ["onTurnStart"],
+    "effect": { "kind": "drawAtTurnStart", "amount": 1 }
   }
 ]

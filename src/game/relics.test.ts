@@ -76,6 +76,15 @@ describe("trigger routing", () => {
     game.playCard(handIndex(game, "defend"));
     expect(game.enemy.health).toBe(30 - 8 - 1); // the shard doesn't boost the clip's chip
   });
+
+  it("clears relic subscriptions when starting a new run", () => {
+    const game = newGame();
+    game.registerRelic(relicById("shard"));
+
+    game.startNewRun();
+
+    expect(game.damageEnemy(6)).toBe(6);
+  });
 });
 
 describe("relic effects", () => {
